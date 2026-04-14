@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phân nhóm Salon 30Shine — Ma trận Tăng trưởng x EBITDA (Interactive)</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; min-width: 100%; overflow-x: hidden; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f5f5; color: #333; }
+
+/* Password gate */
+#pw-gate {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(135deg, #1F3864, #2E5090);
+    z-index: 9999; display: flex; align-items: center; justify-content: center;
+}
+#pw-gate.hidden { display: none; }
+.pw-box {
+    background: white; border-radius: 12px; padding: 40px 48px; text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3); max-width: 400px; width: 90%;
+}
+.pw-box img, .pw-box .pw-logo {
+    font-size: 28px; font-weight: bold; color: #1F3864; margin-bottom: 8px;
+}
+.pw-box .pw-subtitle { font-size: 13px; color: #888; margin-bottom: 24px; }
+.pw-box input[type="password"] {
+    width: 100%; padding: 12px 16px; border: 2px solid #ddd; border-radius: 8px;
+    font-size: 15px; outline: none; transition: border-color 0.2s;
+}
+.pw-box input[type="password"]:focus { border-color: #1F3864; }
+.pw-box input[type="password"].error { border-color: #F44336; animation: shake 0.4s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+.pw-box button {
+    margin-top: 16px; width: 100%; padding: 12px; border: none; border-radius: 8px;
+    background: linear-gradient(135deg, #1F3864, #2E5090); color: white;
+    font-size: 15px; font-weight: bold; cursor: pointer; transition: opacity 0.2s;
+}
+.pw-box button:hover { opacity: 0.9; }
+.pw-box .pw-error { color: #F44336; font-size: 13px; margin-top: 10px; min-height: 18px; }
+#main-content { display: none; }
+#main-content.visible { display: block; }
+.header {
+    background: linear-gradient(135deg, #1F3864, #2E5090);
+    color: white; padding: 24px 32px; text-align: center;
+}
+.header h1 { font-size: 22px; margin-bottom: 6px; }
+.header p { font-size: 13px; opacity: 0.85; }
+.tabs {
+    display: flex; justify-content: center; gap: 0;
+    background: #e0e0e0; border-bottom: 2px solid #ccc;
+}
+.tab {
+    padding: 12px 24px; cursor: pointer; font-size: 13px; font-weight: bold;
+    background: #e0e0e0; border: none; color: #555;
+    transition: all 0.2s;
+}
+.tab:hover { background: #d0d0d0; }
+.tab.active {
+    background: white; color: #1F3864;
+    border-bottom: 3px solid #1F3864;
+}
+.tab-content { display: none; padding: 20px 32px; }
+.tab-content.active { display: block; }
+
+/* Controls panel */
+.controls-panel {
+    background: white; border-radius: 8px; padding: 16px 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 16px;
+    display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+}
+.control-group { display: flex; align-items: center; gap: 10px; }
+.control-group label { font-size: 13px; font-weight: 600; color: #444; white-space: nowrap; }
+.control-group input[type="range"] { width: 180px; accent-color: #1F3864; }
+.control-group .range-val { font-size: 13px; color: #1F3864; font-weight: bold; min-width: 36px; }
+.control-hint {
+    font-size: 11.5px; color: #888; margin-left: auto;
+    display: flex; align-items: center; gap: 6px;
+}
+.control-hint .key {
+    background: #eee; border: 1px solid #ccc; border-radius: 3px;
+    padding: 1px 6px; font-family: monospace; font-size: 11px;
+}
+
+/* Chart container */
+.chart-container {
+    background: white; border-radius: 8px; width: 100%;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px;
+    position: relative; overflow: hidden;
+}
+.svg-chart {
+    display: block; width: 100%; height: 650px; cursor: default;
+    user-select: none; -webkit-user-select: none;
+}
+.svg-chart.dragging { cursor: grabbing; }
+
+/* Bubble styles */
+.bubble { cursor: pointer; transition: filter 0.15s; }
+.bubble:hover { filter: brightness(1.15) drop-shadow(0 0 6px rgba(0,0,0,0.3)); }
+.bubble.dragging-bubble { cursor: grabbing; filter: drop-shadow(0 0 8px rgba(0,0,0,0.4)); z-index: 100; }
+.bubble-label {
+    font-size: 9px; fill: rgba(0,0,0,0.7); text-anchor: middle;
+    pointer-events: none;
+}
+.ghost-bubble {
+    pointer-events: none; opacity: 0.15;
+    stroke-dasharray: 4 2;
+}
+.ghost-label {
+    font-size: 8px; fill: rgba(0,0,0,0.15); text-anchor: middle;
+    pointer-events: none;
+}
+.threshold-line {
+    stroke: rgba(0,0,0,0.35); stroke-width: 1.5;
+    stroke-dasharray: 6 4;
+}
+.quadrant-label {
+    font-size: 14px; font-weight: bold; opacity: 0.2;
+    pointer-events: none;
+}
+.axis-label-text {
+    font-size: 12px; font-weight: bold; fill: #444;
+}
+.tick-text { font-size: 10px; fill: #666; }
+.grid-line { stroke: rgba(0,0,0,0.06); stroke-width: 1; }
+
+/* Summary table */
+.summary-table {
+    width: 100%; border-collapse: collapse; margin-top: 16px;
+    background: white; border-radius: 8px; overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.summary-table th {
+    background: #1F3864; color: white; padding: 10px 14px;
+    font-size: 13px; text-align: center;
+}
+.summary-table td {
+    padding: 8px 14px; font-size: 13px; text-align: center;
+    border-bottom: 1px solid #e0e0e0;
+}
+.summary-table tr:last-child td { border-bottom: none; font-weight: bold; }
+.group-pt { background: #E2EFDA; }
+.group-dh { background: #FFF2CC; }
+.group-bv { background: #DEEAF1; }
+.group-nm { background: #FCE4D6; }
+
+.legend {
+    display: flex; justify-content: center; gap: 24px;
+    margin: 12px 0 8px; flex-wrap: wrap;
+}
+.legend-item {
+    display: flex; align-items: center; gap: 6px; font-size: 13px;
+}
+.legend-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    display: inline-block; border: 1px solid rgba(0,0,0,0.2);
+}
+.note {
+    font-size: 12px; color: #777; margin-top: 8px; text-align: center;
+    font-style: italic;
+}
+.thresholds {
+    font-size: 13px; text-align: center; margin: 8px 0;
+    color: #555;
+}
+.criteria-def {
+    background: #f0f4f8; border-left: 4px solid #1F3864;
+    padding: 12px 18px; margin: 8px 0 12px; border-radius: 4px;
+    font-size: 12.5px; line-height: 1.7;
+}
+.criteria-def strong { color: #1F3864; }
+.criteria-def .axis { display: flex; gap: 8px; margin: 2px 0; }
+.criteria-def .axis-label { min-width: 160px; font-weight: bold; color: #444; }
+
+/* Tooltip */
+.chart-tooltip {
+    position: absolute; display: none; pointer-events: none;
+    background: rgba(30,30,30,0.92); color: white; border-radius: 8px;
+    padding: 12px 16px; font-size: 12px; line-height: 1.6;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3); z-index: 200;
+    max-width: 320px; backdrop-filter: blur(4px);
+}
+.chart-tooltip .tt-name { font-weight: bold; font-size: 14px; margin-bottom: 4px; color: #fff; }
+.chart-tooltip .tt-group { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; margin-bottom: 6px; }
+.chart-tooltip .tt-row { display: flex; justify-content: space-between; gap: 16px; }
+.chart-tooltip .tt-label { color: #aaa; }
+.chart-tooltip .tt-val { font-weight: 600; }
+
+/* Playbook panel */
+.playbook-overlay {
+    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); z-index: 500;
+    animation: fadeIn 0.2s ease;
+}
+.playbook-panel {
+    display: none;
+    position: fixed; top: 0; right: 0; bottom: 0; width: 560px;
+    background: white; z-index: 501; overflow-y: auto;
+    box-shadow: -4px 0 24px rgba(0,0,0,0.2);
+    padding: 0;
+}
+.playbook-panel.open {
+    display: block;
+    animation: slideIn 0.25s ease;
+}
+@media (max-width: 700px) { .playbook-panel { width: 100%; } }
+@keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.pb-header {
+    position: sticky; top: 0; z-index: 10;
+    padding: 20px 24px 16px;
+    background: white;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex; align-items: flex-start; justify-content: space-between;
+}
+.pb-header-left {}
+.pb-salon-name { font-size: 20px; font-weight: bold; color: #1F3864; }
+.pb-salon-info { font-size: 12px; color: #777; margin-top: 4px; }
+.pb-group-badge {
+    display: inline-block; padding: 4px 14px; border-radius: 16px;
+    font-size: 13px; font-weight: bold; color: white; margin-top: 8px;
+}
+.pb-close {
+    background: none; border: 1px solid #ddd; border-radius: 50%;
+    width: 36px; height: 36px; font-size: 20px; cursor: pointer;
+    color: #666; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; flex-shrink: 0;
+}
+.pb-close:hover { background: #f0f0f0; color: #333; }
+
+.pb-metrics {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;
+    padding: 16px 24px;
+}
+.pb-metric {
+    background: #f8f9fa; border-radius: 8px; padding: 12px; text-align: center;
+}
+.pb-metric-val { font-size: 20px; font-weight: bold; color: #1F3864; }
+.pb-metric-label { font-size: 11px; color: #888; margin-top: 2px; }
+
+.pb-content { padding: 0 24px 24px; }
+.pb-section { margin-bottom: 20px; }
+.pb-section h3 {
+    font-size: 15px; color: #1F3864; margin-bottom: 8px;
+    padding-bottom: 6px; border-bottom: 2px solid #e8ecf0;
+}
+.pb-section h4 { font-size: 13px; color: #555; margin: 10px 0 6px; }
+.pb-section p, .pb-section li { font-size: 13px; line-height: 1.7; color: #444; }
+.pb-section ul, .pb-section ol { padding-left: 20px; }
+.pb-section li { margin-bottom: 4px; }
+.pb-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12.5px; }
+.pb-table th { background: #f0f4f8; padding: 8px 10px; text-align: left; font-weight: 600; color: #1F3864; border-bottom: 2px solid #ddd; }
+.pb-table td { padding: 7px 10px; border-bottom: 1px solid #eee; }
+.pb-table tr:last-child td { border-bottom: none; }
+
+.pb-huong-lon {
+    background: #f0f4f8; border-radius: 8px; padding: 14px 18px;
+    margin: 12px 0; border-left: 4px solid #1F3864;
+}
+.pb-huong-lon .hl-title { font-weight: bold; color: #1F3864; font-size: 14px; }
+.pb-huong-lon .hl-desc { font-size: 13px; color: #555; margin-top: 4px; }
+
+.pb-donts { background: #fff8f0; border-radius: 8px; padding: 12px 16px; }
+.pb-donts-title { font-weight: bold; color: #d84315; font-size: 13px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<!-- Password Gate -->
+<div id="pw-gate">
+    <div class="pw-box">
+        <div class="pw-logo">30Shine</div>
+        <div class="pw-subtitle">Tài liệu nội bộ — Vui lòng nhập mật khẩu</div>
+        <input type="password" id="pw-input" placeholder="Mật khẩu..." autofocus onkeydown="if(event.key==='Enter')checkPw()">
+        <button onclick="checkPw()">Truy cập</button>
+        <div class="pw-error" id="pw-error"></div>
+    </div>
+</div>
+
+<div id="main-content">
+<div class="header">
+    <h1>Phân nhóm Salon 30Shine — Ma trận Tăng trưởng x EBITDA</h1>
+    <p>Dữ liệu: LK & DTT T4.2024–T3.2026 | EBITDA margin T4.25–T3.26 | Cập nhật: 10/04/2026 | <strong>Interactive Edition</strong></p>
+</div>
+
+<div class="tabs">
+    <button class="tab active" onclick="switchTab('pa7')">PA7 — Rolling 12T (median&times;median)</button>
+    <button class="tab" onclick="switchTab('pa8b')">PA8B — SSSG Nội kỳ (15 ngày)</button>
+    <button class="tab" onclick="switchTab('pa8c')">PA8C — SSSG Mid-cycle vs Đỉnh</button>
+    <button class="tab" onclick="switchTab('pa9')">PA9 — CMGR Âm lịch (OLS)</button>
+</div>
+
+<!-- ==================== PA7 ==================== -->
+<div id="pa7-content" class="tab-content active">
+    <div class="thresholds">
+        Ngưỡng: Tăng trưởng khách = <strong>-4.5%</strong> (median) | EBITDA margin = <strong>2.4%</strong> (median)
+    </div>
+    <div class="criteria-def">
+        <div class="axis"><span class="axis-label">Trục X — Tăng trưởng khách:</span> <span>% thay đổi TB lượt khách/tháng hoạt động của kỳ <strong>T4.2025–T3.2026</strong> so với kỳ <strong>T4.2024–T3.2025</strong>. Ngưỡng = median (<strong>-4.5%</strong>)</span></div>
+        <div class="axis"><span class="axis-label">Trục Y — EBITDA margin:</span> <span>EBITDA margin (%) lũy kế kỳ <strong>T4.2025–T3.2026</strong>. Ngưỡng = median (<strong>2.4%</strong>)</span></div>
+        <div class="axis"><span class="axis-label">Kích thước bubble:</span> <span>Doanh thu TB/tháng Q1.2026 (triệu đồng)</span></div>
+    </div>
+    <div class="legend">
+        <div class="legend-item"><span class="legend-dot" style="background:#4CAF50"></span> Phát triển (Rolling &ge; -4.5%, EBITDA &ge; 2.4%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#FF9800"></span> Định hình (Rolling &ge; -4.5%, EBITDA &lt; 2.4%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#2196F3"></span> Bền vững (Rolling &lt; -4.5%, EBITDA &ge; 2.4%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#F44336"></span> Nền móng (Rolling &lt; -4.5%, EBITDA &lt; 2.4%)</div>
+    </div>
+    <div class="controls-panel">
+        <div class="control-group">
+            <label>Kích thước bubble:</label>
+            <input type="range" min="20" max="300" value="100" id="slider-pa7" oninput="onSlider('pa7',this.value)">
+            <span class="range-val" id="sliderval-pa7">100%</span>
+        </div>
+        <div class="control-hint">
+            <span class="key">Click</span> xem Playbook &nbsp;|&nbsp;
+            <span class="key">Kéo</span> di chuyển bubble &nbsp;|&nbsp;
+            <span class="key">Esc</span> đóng panel
+        </div>
+    </div>
+    <div class="chart-container">
+        <svg id="svg-pa7" class="svg-chart"></svg>
+        <div class="chart-tooltip" id="tooltip-pa7"></div>
+    </div>
+    <p class="note">Kích thước bubble = Doanh thu TB/tháng Q1.2026 (triệu đồng). Click bubble để xem Playbook nhóm.</p>
+    <div id="summary-pa7"></div>
+</div>
+
+<!-- ==================== PA8B ==================== -->
+<div id="pa8b-content" class="tab-content">
+    <div class="thresholds">
+        Ngưỡng: SSSG nội kỳ = <strong>95.4%</strong> (median) | EBITDA margin = <strong>0%</strong>
+    </div>
+    <div class="criteria-def">
+        <div class="axis"><span class="axis-label">Trục X — SSSG nội kỳ:</span> <span>% thay đổi TB lượt khách/ngày từ <strong>đầu kỳ</strong> (13–27/2/2025) đến <strong>cuối kỳ</strong> (2–16/2/2026). Ngưỡng = median (<strong>95.4%</strong>)</span></div>
+        <div class="axis"><span class="axis-label">Trục Y — EBITDA margin:</span> <span>EBITDA margin (%) lũy kế <strong>T4.2025–T3.2026</strong>. Ngưỡng = <strong>0%</strong></span></div>
+        <div class="axis"><span class="axis-label">Kích thước bubble:</span> <span>Doanh thu TB/tháng Q1.2026 (triệu đồng)</span></div>
+    </div>
+    <div class="legend">
+        <div class="legend-item"><span class="legend-dot" style="background:#4CAF50"></span> Phát triển (SSSG &ge; 95.4%, EBITDA &ge; 0%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#FF9800"></span> Định hình (SSSG &ge; 95.4%, EBITDA &lt; 0%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#2196F3"></span> Bền vững (SSSG &lt; 95.4%, EBITDA &ge; 0%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#F44336"></span> Nền móng (SSSG &lt; 95.4%, EBITDA &lt; 0%)</div>
+    </div>
+    <div class="controls-panel">
+        <div class="control-group">
+            <label>Kích thước bubble:</label>
+            <input type="range" min="20" max="300" value="100" id="slider-pa8b" oninput="onSlider('pa8b',this.value)">
+            <span class="range-val" id="sliderval-pa8b">100%</span>
+        </div>
+        <div class="control-hint">
+            <span class="key">Click</span> xem Playbook &nbsp;|&nbsp;
+            <span class="key">Kéo</span> di chuyển bubble &nbsp;|&nbsp;
+            <span class="key">Esc</span> đóng panel
+        </div>
+    </div>
+    <div class="chart-container">
+        <svg id="svg-pa8b" class="svg-chart"></svg>
+        <div class="chart-tooltip" id="tooltip-pa8b"></div>
+    </div>
+    <p class="note">Kích thước bubble = Doanh thu TB/tháng Q1.2026. Click bubble để xem Playbook nhóm.</p>
+    <div id="summary-pa8b"></div>
+</div>
+
+<!-- ==================== PA8C ==================== -->
+<div id="pa8c-content" class="tab-content">
+    <div class="thresholds">
+        Ngưỡng: SSSG nội kỳ = <strong>47.6%</strong> (median) | EBITDA margin = <strong>0%</strong>
+    </div>
+    <div class="criteria-def">
+        <div class="axis"><span class="axis-label">Trục X — SSSG nội kỳ:</span> <span>% thay đổi TB lượt khách/ngày từ <strong>đầu kỳ</strong> (1/6–31/7/2025 — mid-cycle) đến <strong>cuối kỳ</strong> (18/1–16/2/2026 — 30 ngày trước Tết). Ngưỡng = median (<strong>47.6%</strong>)</span></div>
+        <div class="axis"><span class="axis-label">Trục Y — EBITDA margin:</span> <span>EBITDA margin (%) lũy kế <strong>T4.2025–T3.2026</strong>. Ngưỡng = <strong>0%</strong></span></div>
+        <div class="axis"><span class="axis-label">Kích thước bubble:</span> <span>Doanh thu TB/tháng Q1.2026 (triệu đồng)</span></div>
+    </div>
+    <div class="legend">
+        <div class="legend-item"><span class="legend-dot" style="background:#4CAF50"></span> Phát triển (SSSG &ge; 47.6%, EBITDA &ge; 0%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#FF9800"></span> Định hình (SSSG &ge; 47.6%, EBITDA &lt; 0%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#2196F3"></span> Bền vững (SSSG &lt; 47.6%, EBITDA &ge; 0%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#F44336"></span> Nền móng (SSSG &lt; 47.6%, EBITDA &lt; 0%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#9E9E9E"></span> Không xếp nhóm (thiếu data)</div>
+    </div>
+    <div class="controls-panel">
+        <div class="control-group">
+            <label>Kích thước bubble:</label>
+            <input type="range" min="20" max="300" value="100" id="slider-pa8c" oninput="onSlider('pa8c',this.value)">
+            <span class="range-val" id="sliderval-pa8c">100%</span>
+        </div>
+        <div class="control-hint">
+            <span class="key">Click</span> xem Playbook &nbsp;|&nbsp;
+            <span class="key">Kéo</span> di chuyển bubble &nbsp;|&nbsp;
+            <span class="key">Esc</span> đóng panel
+        </div>
+    </div>
+    <div class="chart-container">
+        <svg id="svg-pa8c" class="svg-chart"></svg>
+        <div class="chart-tooltip" id="tooltip-pa8c"></div>
+    </div>
+    <p class="note">Cửa sổ: đầu kỳ = 61 ngày mid-cycle | cuối kỳ = 30 ngày trước Tết. Click bubble để xem Playbook.</p>
+    <div id="summary-pa8c"></div>
+</div>
+
+<!-- ==================== PA9 ==================== -->
+<div id="pa9-content" class="tab-content">
+    <div class="thresholds">
+        Ngưỡng: CMGR = <strong>1.09%/tháng</strong> (median) | EBITDA margin = <strong>0%</strong>
+    </div>
+    <div class="criteria-def">
+        <div class="axis"><span class="axis-label">Trục X — CMGR:</span>
+            <span>Tăng trưởng kép hàng tháng lượt khách trong <strong>12 tháng âm lịch</strong> (T2/2025–T1/2026). OLS: <code>ln(TB LK/ngày) = a + b&times;t</code>, CMGR = e<sup>b</sup> − 1. Ngưỡng = median (<strong>1.09%/tháng</strong>)</span>
+        </div>
+        <div class="axis"><span class="axis-label">Trục Y — EBITDA margin:</span>
+            <span>EBITDA margin (%) lũy kế <strong>T4.2025–T3.2026</strong>. Ngưỡng = <strong>0%</strong></span>
+        </div>
+        <div class="axis"><span class="axis-label">Kích thước bubble:</span> <span>Doanh thu TB/tháng Q1.2026 (triệu đồng)</span></div>
+    </div>
+    <div class="legend">
+        <div class="legend-item"><span class="legend-dot" style="background:#4CAF50"></span> Phát triển (CMGR &ge; 1.09%, EBITDA &ge; 0%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#FF9800"></span> Định hình (CMGR &ge; 1.09%, EBITDA &lt; 0%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#2196F3"></span> Bền vững (CMGR &lt; 1.09%, EBITDA &ge; 0%)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#F44336"></span> Nền móng (CMGR &lt; 1.09%, EBITDA &lt; 0%)</div>
+    </div>
+    <div class="controls-panel">
+        <div class="control-group">
+            <label>Kích thước bubble:</label>
+            <input type="range" min="20" max="300" value="100" id="slider-pa9" oninput="onSlider('pa9',this.value)">
+            <span class="range-val" id="sliderval-pa9">100%</span>
+        </div>
+        <div class="control-hint">
+            <span class="key">Click</span> xem Playbook &nbsp;|&nbsp;
+            <span class="key">Kéo</span> di chuyển bubble &nbsp;|&nbsp;
+            <span class="key">Esc</span> đóng panel
+        </div>
+    </div>
+    <div class="chart-container">
+        <svg id="svg-pa9" class="svg-chart"></svg>
+        <div class="chart-tooltip" id="tooltip-pa9"></div>
+    </div>
+    <p class="note">Kích thước bubble = Doanh thu TB/tháng Q1.2026. R² và số tháng hiển thị trong tooltip. Click bubble xem Playbook.</p>
+    <div id="summary-pa9"></div>
+</div>
+
+<!-- ==================== PLAYBOOK VẬN HÀNH ==================== -->
+<div id="playbook-section" style="padding: 32px; max-width: 1100px; margin: 0 auto;">
+    <div style="background: linear-gradient(135deg, #1F3864, #2E5090); color: white; padding: 24px 32px; border-radius: 8px 8px 0 0; text-align: center; margin-top: 32px;">
+        <h2 style="font-size: 20px; margin-bottom: 4px;">Playbook Phối Hợp Vận Hành Theo Nhóm Salon 2026</h2>
+        <p style="font-size: 13px; opacity: 0.85;">Tài liệu vận hành liên chức năng — Dùng cho Ban Điều Hành, GĐKV, SM, Trưởng bộ phận | v1.0 — 13/04/2026</p>
+    </div>
+    <div style="background: white; padding: 32px; border-radius: 0 0 8px 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); font-size: 14px; line-height: 1.8; color: #333;">
+
+        <!-- Tóm tắt điều hành -->
+        <h3 style="color: #1F3864; border-bottom: 2px solid #e8ecf0; padding-bottom: 8px; margin-bottom: 16px;">Tóm tắt điều hành</h3>
+        <p>59 salon công ty được phân thành 4 nhóm dựa trên đà tăng trưởng khách và biên lợi nhuận. Mỗi nhóm có một hướng điều hành khác nhau:</p>
+        <table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:13px;">
+            <tr style="background:#1F3864; color:white;"><th style="padding:10px; text-align:left;">Nhóm</th><th style="padding:10px; text-align:center;">Số salon</th><th style="padding:10px; text-align:left;">Hướng lớn</th><th style="padding:10px; text-align:left;">Một dòng</th></tr>
+            <tr style="background:#E2EFDA;"><td style="padding:8px;"><strong>Phát triển</strong></td><td style="padding:8px; text-align:center;">16</td><td style="padding:8px;">Cân bằng</td><td style="padding:8px;">Tự nuôi, giữ nhịp, nâng giá trị mỗi lượt khách</td></tr>
+            <tr style="background:#FFF2CC;"><td style="padding:8px;"><strong>Định hình</strong></td><td style="padding:8px; text-align:center;">14</td><td style="padding:8px;">Đầu tư chuyển hóa</td><td style="padding:8px;">Nhận người giỏi, chuyển hóa lượt khách thành lợi nhuận</td></tr>
+            <tr style="background:#DEEAF1;"><td style="padding:8px;"><strong>Bền vững</strong></td><td style="padding:8px; text-align:center;">22</td><td style="padding:8px;">Khai thác</td><td style="padding:8px;">Giữ khách cũ, tối ưu biên, chia sẻ nguồn lực cho hệ thống</td></tr>
+            <tr style="background:#FCE4D6;"><td style="padding:8px;"><strong>Nền móng</strong></td><td style="padding:8px; text-align:center;">7</td><td style="padding:8px;">Đầu tư nền tảng</td><td style="padding:8px;">Ổn định trước, tăng trưởng sau. Cần sát cánh từ cấp trên</td></tr>
+        </table>
+        <div style="background:#f0f4f8; border-left:4px solid #1F3864; padding:14px 18px; border-radius:4px; margin:16px 0; font-size:13px;">
+            Nguồn lực chảy từ nhóm <strong>Khai thác</strong> → nhóm <strong>Đầu tư</strong>. Tất cả bộ phận dùng chung cách phân nhóm này để đảm bảo quyết định không mâu thuẫn nhau.
+        </div>
+
+        <!-- Bối cảnh -->
+        <h3 style="color: #1F3864; border-bottom: 2px solid #e8ecf0; padding-bottom: 8px; margin: 24px 0 16px;">Bối cảnh</h3>
+        <p>59 salon công ty đang ở 59 trạng thái kinh doanh khác nhau, nhưng đang được quản lý theo cùng một bộ mục tiêu. Kết quả là các bộ phận dễ đưa ra quyết định mâu thuẫn nhau cho cùng một salon.</p>
+        <p style="margin-top:8px;"><strong>Giải pháp:</strong> Phân 59 salon thành <strong>4 nhóm</strong> dựa trên 2 chiều:</p>
+        <ul style="padding-left:24px; margin:8px 0;">
+            <li><strong>Đà tăng trưởng lượt khách</strong> (SSSG Nội kỳ) — salon đang hút được thêm khách hay không?</li>
+            <li><strong>Biên lợi nhuận</strong> (EBITDA margin) — salon đang vận hành hiệu quả hay không?</li>
+        </ul>
+        <p>Phân nhóm được xác lập đầu năm bởi Tài chính + CEO, giữ nguyên cả năm, đánh giá lại vào Q1 năm sau.</p>
+
+        <!-- A. Nền tảng chung -->
+        <h3 style="color: #1F3864; border-bottom: 2px solid #e8ecf0; padding-bottom: 8px; margin: 24px 0 16px;">A. Nền tảng chung — Không phân biệt nhóm</h3>
+        <div style="background:#f0f4f8; border-left:4px solid #1F3864; padding:14px 18px; border-radius:4px; margin-bottom:12px; font-size:13px; font-style:italic;">
+            Khách đến salon nào cũng nhận được cùng một chuẩn 30Shine. Khách không biết — và không được biết — salon đó ở nhóm nào.
+        </div>
+        <table style="width:100%; border-collapse:collapse; margin:12px 0; font-size:13px;">
+            <tr style="background:#1F3864; color:white;"><th style="padding:10px; text-align:left;">Khối</th><th style="padding:10px; text-align:left;">STD / SLA áp dụng chung</th></tr>
+            <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Vận hành</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">Quy trình phục vụ (CDPV), vệ sinh 5S, thái độ nhân viên, Google rating ≥ 4.0</td></tr>
+            <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Thương mại</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">Bảng giá, quy trình tư vấn bán hàng, chuẩn trưng bày sản phẩm</td></tr>
+            <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Tài chính</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">Báo cáo P&amp;L, quy trình thu chi, kiểm soát tồn kho</td></tr>
+            <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Nhân sự</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">Năng lực tối thiểu của thợ, quy tắc ứng xử, tuyển dụng &amp; đào tạo đầu vào</td></tr>
+            <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Chỉ số đo lường</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">Tất cả salon đo cùng bộ chỉ số (DTT, lượt khách, AOV, CR, EBITDA margin, R8W...). Chỉ <strong>target</strong> khác nhau theo nhóm</td></tr>
+            <tr><td style="padding:8px;"><strong>Nhịp vận hành</strong></td><td style="padding:8px;">Báo cáo ngày / tuần / tháng. Trách nhiệm: SM → GĐKV → Ban Điều Hành</td></tr>
+        </table>
+
+        <!-- B. Playbook theo từng nhóm -->
+        <h3 style="color: #1F3864; border-bottom: 2px solid #e8ecf0; padding-bottom: 8px; margin: 24px 0 16px;">B. Playbook theo từng nhóm</h3>
+
+        <!-- B1. PHÁT TRIỂN -->
+        <div style="background:#E2EFDA; border-radius:8px; padding:20px 24px; margin-bottom:20px;">
+            <h4 style="color:#2e7d32; margin-bottom:4px; font-size:16px;">B1. PHÁT TRIỂN — 16 salon</h4>
+            <p style="font-size:12px; color:#555; margin-bottom:8px;">SSSG = 135% | EBITDA = 6.0% | DTT TB = 424M/tháng</p>
+            <div style="background:rgba(255,255,255,0.7); border-radius:6px; padding:12px 16px; margin-bottom:12px;">
+                <strong style="color:#2e7d32;">Hướng lớn: Cân bằng</strong> — salon tự nuôi mình, giữ nguyên nguồn lực, duy trì nhịp.
+            </div>
+            <p><strong>Bản chất nhóm:</strong> Salon có đà tăng trưởng khách và biên lợi nhuận dương. Cả hai trục đều thuận lợi, bài toán là duy trì nhịp hiện tại và khai thác chiều sâu.</p>
+            <p style="margin-top:6px;"><strong>Tinh thần điều hành:</strong> Giữ ổn định, cải thiện dần. Nâng giá trị mỗi lượt khách hơn là thêm lượt khách mới.</p>
+            <p style="margin-top:10px;"><strong>Mục tiêu:</strong> Khách 50% (giữ ổn định nền khách cũ) | EBITDA 50% (bảo vệ biên ≥ 6%)</p>
+            <p style="margin-top:10px;"><strong>Nên làm:</strong></p>
+            <ol style="padding-left:24px; margin:4px 0;">
+                <li>Giữ nền khách cũ — Salon chịu trách nhiệm chính</li>
+                <li>Nâng giá trị đơn hàng — Thương mại. Đòn bẩy doanh thu chính khi không cần thêm khách</li>
+                <li>Giữ đội hình thợ lõi — Nhân sự / Vận hành. Đây là nơi giữ người, không phải nơi lấy người đi</li>
+            </ol>
+            <div style="background:rgba(255,255,255,0.7); border-radius:6px; padding:10px 16px; margin-top:10px;">
+                <strong style="color:#d84315;">Không nên:</strong> Điều thợ giỏi đi salon khác | Đổ ngân sách tiếp thị hút khách mới | Tăng giá đột ngột | Thay đổi quy trình khi chưa có vấn đề rõ ràng
+            </div>
+        </div>
+
+        <!-- B2. ĐỊNH HÌNH -->
+        <div style="background:#FFF2CC; border-radius:8px; padding:20px 24px; margin-bottom:20px;">
+            <h4 style="color:#e65100; margin-bottom:4px; font-size:16px;">B2. ĐỊNH HÌNH — 14 salon</h4>
+            <p style="font-size:12px; color:#555; margin-bottom:8px;">SSSG = 140% | EBITDA = -3.2% | DTT TB = 282M/tháng</p>
+            <div style="background:rgba(255,255,255,0.7); border-radius:6px; padding:12px 16px; margin-bottom:12px;">
+                <strong style="color:#e65100;">Hướng lớn: Đầu tư chuyển hóa</strong> — nhận nguồn lực chất lượng cao (thợ giỏi, năng lực quản lý) từ hệ thống. Thị trường đã chứng minh chấp nhận, bài toán là chuyển hóa lượt khách thành lợi nhuận.
+            </div>
+            <p><strong>Bản chất nhóm:</strong> Salon có đà tăng trưởng lượt khách mạnh, biên lợi nhuận chưa dương. Lượt khách đã có, bài toán là tối ưu chi phí và nâng giá trị mỗi lượt khách.</p>
+            <p style="margin-top:6px;"><strong>Tinh thần điều hành:</strong> Giữ đà khách, kỷ luật tài chính. Đầu tư ở đây là đưa người giỏi đến (thay thế, không thêm đầu người).</p>
+            <p style="margin-top:10px;"><strong>Mục tiêu:</strong> Khách 40% (giữ đà hiện có) | EBITDA 60% (chuyển từ âm → dương, cải thiện ≥ 5 điểm %)</p>
+            <p style="margin-top:10px;"><strong>Nên làm:</strong></p>
+            <ol style="padding-left:24px; margin:4px 0;">
+                <li>Rà soát chi phí — Tài chính / Vận hành. Tập trung 3 dòng chi phí lớn nhất</li>
+                <li>Nâng giá trị đơn hàng thay vì thêm lượt khách — Thương mại</li>
+                <li>SM phải đọc được P&amp;L — cần hiểu số liệu, biết tối ưu đúng chỗ</li>
+                <li>Điều thợ giỏi đến — Salon có khách, cần người khai thác tốt hơn</li>
+            </ol>
+            <div style="background:rgba(255,255,255,0.7); border-radius:6px; padding:10px 16px; margin-top:10px;">
+                <strong style="color:#d84315;">Không nên:</strong> Đổ tiếp thị hút thêm khách khi chi phí chưa kiểm soát | Tuyển thêm người khi chưa rà định biên | Giảm giá để "giữ khách" | Bỏ qua rà soát chi phí hàng tháng
+            </div>
+        </div>
+
+        <!-- B3. BỀN VỮNG -->
+        <div style="background:#DEEAF1; border-radius:8px; padding:20px 24px; margin-bottom:20px;">
+            <h4 style="color:#1565c0; margin-bottom:4px; font-size:16px;">B3. BỀN VỮNG — 22 salon</h4>
+            <p style="font-size:12px; color:#555; margin-bottom:8px;">SSSG = 72% | EBITDA = 6.7% | DTT TB = 523M/tháng</p>
+            <div style="background:rgba(255,255,255,0.7); border-radius:6px; padding:12px 16px; margin-bottom:12px;">
+                <strong style="color:#1565c0;">Hướng lớn: Khai thác</strong> — salon tạo ra lợi nhuận và nguồn lực dư, có thể chia sẻ cho hệ thống. Vẫn duy trì chất lượng, không mở rộng.
+            </div>
+            <p><strong>Bản chất nhóm:</strong> Salon có nền khách ổn định, biên lợi nhuận dương, doanh thu ổn. Tăng trưởng lượt khách chậm lại — bài toán là giữ chất lượng mối quan hệ với khách hiện có.</p>
+            <p style="margin-top:6px;"><strong>Tinh thần điều hành:</strong> Bảo vệ nền khách cũ, tối ưu hiệu quả. Chất lượng trải nghiệm và mối quan hệ thợ-khách là đòn bẩy chính.</p>
+            <p style="margin-top:10px;"><strong>Mục tiêu:</strong> Khách 30% (bảo vệ khách cũ) | EBITDA 70% (cải thiện biên, bảo vệ ≥ 6.7%)</p>
+            <p style="margin-top:10px;"><strong>Nên làm:</strong></p>
+            <ol style="padding-left:24px; margin:4px 0;">
+                <li>Giữ khách cũ / Kéo khách quay lại — Salon chịu trách nhiệm chính</li>
+                <li>Cải thiện biên — Có thể điều bớt thợ tốt (lương cao) sang nhóm khác cần hơn</li>
+                <li>Nâng giá trị đơn hàng qua khách quen — Khách cũ dễ tư vấn thêm dịch vụ hơn</li>
+            </ol>
+            <div style="background:rgba(255,255,255,0.7); border-radius:6px; padding:10px 16px; margin-top:10px;">
+                <strong style="color:#d84315;">Không nên:</strong> Đổ tiếp thị hút khách mới cho salon đang mất khách cũ | Cắt chi phí nhân sự quá mức | Bỏ qua R8W giảm vì "doanh thu vẫn ổn" | Giảm giá hàng loạt để kích lượt khách
+            </div>
+        </div>
+
+        <!-- B4. NỀN MÓNG -->
+        <div style="background:#FCE4D6; border-radius:8px; padding:20px 24px; margin-bottom:20px;">
+            <h4 style="color:#c62828; margin-bottom:4px; font-size:16px;">B4. NỀN MÓNG — 7 salon</h4>
+            <p style="font-size:12px; color:#555; margin-bottom:8px;">SSSG = 70% | EBITDA = -7.5% | DTT TB = 284M/tháng</p>
+            <div style="background:rgba(255,255,255,0.7); border-radius:6px; padding:12px 16px; margin-bottom:12px;">
+                <strong style="color:#c62828;">Hướng lớn: Đầu tư nền tảng</strong> — nhận công sức quản lý và sự sát cánh từ cấp trên. Chưa nên bỏ tiền lớn — nền chưa vững thì tiền chảy đi.
+            </div>
+            <p><strong>Bản chất nhóm:</strong> Salon đang trong giai đoạn xây dựng hoặc xây dựng lại. Bài toán là ổn định nền tảng trước, sau đó mới tính đến tăng trưởng. Nếu sau thời gian đủ dài không cải thiện → xem xét đóng cửa hoặc chuyển đổi mô hình.</p>
+            <p style="margin-top:6px;"><strong>Tinh thần điều hành:</strong> Tập trung vào nền tảng — ổn định vận hành, kiểm soát chi phí, xây dựng từng bước. Mục tiêu theo cột mốc, không áp KPI thông thường.</p>
+            <p style="margin-top:10px;"><strong>Mục tiêu theo cột mốc:</strong></p>
+            <table style="width:100%; border-collapse:collapse; margin:8px 0; font-size:13px;">
+                <tr><td style="padding:6px 10px; border-bottom:1px solid #eee;">EBITDA chuyển từ âm → dương</td><td style="padding:6px 10px; border-bottom:1px solid #eee; text-align:right; font-weight:bold;">Thưởng 10.000.000 VNĐ</td></tr>
+                <tr><td style="padding:6px 10px; border-bottom:1px solid #eee;">Biên EBITDA cải thiện ≥ 3 điểm %</td><td style="padding:6px 10px; border-bottom:1px solid #eee; text-align:right; font-weight:bold;">Thưởng 8.000.000 VNĐ</td></tr>
+                <tr><td style="padding:6px 10px; border-bottom:1px solid #eee;">Tăng trưởng DTT ≥ 10% so với năm trước</td><td style="padding:6px 10px; border-bottom:1px solid #eee; text-align:right; font-weight:bold;">Thưởng 8.000.000 VNĐ</td></tr>
+                <tr style="background:rgba(255,255,255,0.5);"><td style="padding:6px 10px; font-weight:bold;">Đạt cả 3 cột mốc</td><td style="padding:6px 10px; text-align:right; font-weight:bold; color:#c62828;">Tổng 26M + thưởng thêm 4M = 30.000.000 VNĐ</td></tr>
+            </table>
+            <p style="margin-top:10px;"><strong>Nên làm:</strong></p>
+            <ol style="padding-left:24px; margin:4px 0;">
+                <li>Ổn định nền tảng vận hành — SM phù hợp. Kỷ luật cơ bản trước. GĐKV sát cánh</li>
+                <li>Rà soát chi phí mặt bằng + định biên — Không đầu tư thêm</li>
+                <li>Xây nền khách, SAU KHI ổn định vận hành — Giá cạnh tranh để hút khách</li>
+            </ol>
+            <div style="background:rgba(255,255,255,0.7); border-radius:6px; padding:10px 16px; margin-top:10px;">
+                <strong style="color:#d84315;">Không nên:</strong> Áp cùng cơ chế thưởng với Phát triển/Bền vững | Đổ tiếp thị trước khi ổn định vận hành | Bỏ qua vì quy mô nhỏ | Khuyến khích SM bỏ tiền cam kết hiệu quả
+            </div>
+        </div>
+
+        <!-- C. Ma trận tham chiếu nhanh -->
+        <h3 style="color: #1F3864; border-bottom: 2px solid #e8ecf0; padding-bottom: 8px; margin: 24px 0 16px;">C. Ma trận tham chiếu nhanh</h3>
+        <div style="overflow-x: auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:12.5px; min-width:700px;">
+            <tr style="background:#1F3864; color:white;">
+                <th style="padding:10px; text-align:left;"></th>
+                <th style="padding:10px; text-align:center; background:#4CAF50; color:white;">Phát triển (16)</th>
+                <th style="padding:10px; text-align:center; background:#FF9800; color:white;">Định hình (14)</th>
+                <th style="padding:10px; text-align:center; background:#2196F3; color:white;">Bền vững (22)</th>
+                <th style="padding:10px; text-align:center; background:#F44336; color:white;">Nền móng (7)</th>
+            </tr>
+            <tr><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">Hướng lớn</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Cân bằng (tự nuôi)</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Đầu tư chuyển hóa</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Khai thác (chia nguồn lực)</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Đầu tư nền tảng</td></tr>
+            <tr style="background:#f9f9f9;"><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">Mục tiêu</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">50/50 Khách &amp; EBITDA</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">EBITDA dương (60%)</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Khách 30 + EBITDA 70</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Cột mốc cải thiện</td></tr>
+            <tr><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">Tiếp thị</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Giữ khách. Không hút mới</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Thấp. Không đổ thêm</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Giữ khách 80/20</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">SAU KHI ổn định nền</td></tr>
+            <tr style="background:#f9f9f9;"><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">Thương mại</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Nâng giá trị đơn hàng</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Nâng giá trị, rà soát bill</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Nâng giá trị qua khách quen</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Giữ đơn giản</td></tr>
+            <tr><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">Giá</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">KB2-KB3, dư địa nâng</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Rà soát kỹ CPI/EPI</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">KB3, giữ ổn định</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">KB1, cạnh tranh</td></tr>
+            <tr style="background:#f9f9f9;"><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">Thợ</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Giữ lõi, không điều đi</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Điều thợ giỏi đến</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Bớt thợ tốt → nhóm khác</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Tối ưu định biên</td></tr>
+            <tr><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">Thưởng SM</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">CSLN 50/50</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">CSLN 40/60 + x1.2</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">CSLN 30/70</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">Cột mốc (max 30M)</td></tr>
+            <tr style="background:#f9f9f9;"><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">Thanh tra</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">1x/tháng</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">2x/tháng</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">1-2x/tháng</td><td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">3-4x/tháng</td></tr>
+            <tr><td style="padding:8px; font-weight:bold;">SM cần</td><td style="padding:8px; text-align:center;">Giữ nhịp, ổn định</td><td style="padding:8px; text-align:center;">Đọc P&amp;L, tối ưu chi phí</td><td style="padding:8px; text-align:center;">Giữ khách, chăm trải nghiệm</td><td style="padding:8px; text-align:center;">Ổn định nền, kỷ luật</td></tr>
+        </table>
+        </div>
+
+        <!-- D. Cơ chế phối hợp & Kiểm soát -->
+        <h3 style="color: #1F3864; border-bottom: 2px solid #e8ecf0; padding-bottom: 8px; margin: 24px 0 16px;">D. Cơ chế phối hợp &amp; Kiểm soát</h3>
+        <h4 style="color:#444; margin:12px 0 6px;">D1. Quy trình phân nhóm đầu năm</h4>
+        <ul style="padding-left:24px; margin:4px 0;">
+            <li>Finance + CEO lock nhóm dựa trên data năm N-1 đã quyết toán</li>
+            <li>Lock cả năm — không thay đổi giữa chừng</li>
+            <li>Salon mới &lt; 6 tháng → tự động xếp Nền móng</li>
+            <li>Đánh giá lại hàng năm</li>
+        </ul>
+        <h4 style="color:#444; margin:12px 0 6px;">D2. Nhịp đánh giá liên chức năng</h4>
+        <table style="width:100%; border-collapse:collapse; font-size:13px; margin:8px 0;">
+            <tr style="background:#f0f4f8;"><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">Hàng tháng</td><td style="padding:8px; border-bottom:1px solid #eee;">SM + GĐKV — Kết quả salon so với playbook nhóm</td></tr>
+            <tr><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">Hàng quý</td><td style="padding:8px; border-bottom:1px solid #eee;">Ban Điều Hành — Toàn hệ thống, salon nào cần can thiệp</td></tr>
+            <tr style="background:#f0f4f8;"><td style="padding:8px; font-weight:bold;">Hàng năm</td><td style="padding:8px;">Tài chính + CEO — Phân nhóm lại cho năm tiếp theo</td></tr>
+        </table>
+        <h4 style="color:#444; margin:12px 0 6px;">D3. Kiểm tra mâu thuẫn liên chức năng</h4>
+        <div style="background:#f0f4f8; border-left:4px solid #1F3864; padding:14px 18px; border-radius:4px; margin:8px 0; font-size:13px;">
+            <strong>1 câu hỏi duy nhất:</strong> "Hành động này có phù hợp với bài toán kinh doanh của nhóm salon này không?"<br>
+            Nếu mâu thuẫn → báo lên cấp quản lý trước khi thực hiện.
+        </div>
+        <h4 style="color:#444; margin:12px 0 6px;">D4. Ngưỡng cảnh báo</h4>
+        <table style="width:100%; border-collapse:collapse; font-size:12.5px; margin:8px 0;">
+            <tr style="background:#1F3864; color:white;"><th style="padding:8px; text-align:left;">Tín hiệu</th><th style="padding:8px; text-align:left;">Ngưỡng</th><th style="padding:8px; text-align:left;">Ai xử lý</th><th style="padding:8px; text-align:center;">Thời hạn</th></tr>
+            <tr><td style="padding:7px; border-bottom:1px solid #eee;">EBITDA sụt (PT/BV)</td><td style="padding:7px; border-bottom:1px solid #eee;">&lt; 3% liên tiếp 2 tháng</td><td style="padding:7px; border-bottom:1px solid #eee;">Tài chính + Vận hành</td><td style="padding:7px; border-bottom:1px solid #eee; text-align:center;">2 tuần</td></tr>
+            <tr style="background:#f9f9f9;"><td style="padding:7px; border-bottom:1px solid #eee;">R8W giảm</td><td style="padding:7px; border-bottom:1px solid #eee;">&lt; 55% liên tiếp 4 tuần</td><td style="padding:7px; border-bottom:1px solid #eee;">Tiếp thị + Vận hành</td><td style="padding:7px; border-bottom:1px solid #eee; text-align:center;">2 tuần</td></tr>
+            <tr><td style="padding:7px; border-bottom:1px solid #eee;">Định hình vẫn lỗ kéo dài</td><td style="padding:7px; border-bottom:1px solid #eee;">EBITDA âm sau 6 tháng</td><td style="padding:7px; border-bottom:1px solid #eee;">CEO + Tài chính</td><td style="padding:7px; border-bottom:1px solid #eee; text-align:center;">1 tháng</td></tr>
+            <tr style="background:#f9f9f9;"><td style="padding:7px; border-bottom:1px solid #eee;">Nền móng kéo dài</td><td style="padding:7px; border-bottom:1px solid #eee;">Lỗ &gt; 12 tháng, DTT &lt; 200M</td><td style="padding:7px; border-bottom:1px solid #eee;">CEO quyết định</td><td style="padding:7px; border-bottom:1px solid #eee; text-align:center;">1 tháng</td></tr>
+            <tr><td style="padding:7px; border-bottom:1px solid #eee;">Mất thợ giỏi</td><td style="padding:7px; border-bottom:1px solid #eee;">≥ 2 thợ giỏi nghỉ/tháng</td><td style="padding:7px; border-bottom:1px solid #eee;">Nhân sự can thiệp</td><td style="padding:7px; border-bottom:1px solid #eee; text-align:center;">1 tuần</td></tr>
+            <tr style="background:#f9f9f9;"><td style="padding:7px; border-bottom:1px solid #eee;">Lượt khách quá thấp</td><td style="padding:7px; border-bottom:1px solid #eee;">&lt; 30 lượt/ngày × 4 tuần</td><td style="padding:7px; border-bottom:1px solid #eee;">Thương mại + Tiếp thị</td><td style="padding:7px; border-bottom:1px solid #eee; text-align:center;">1 tuần</td></tr>
+            <tr><td style="padding:7px;">Google rating giảm</td><td style="padding:7px;">&lt; 4.0</td><td style="padding:7px;">Thanh tra CL vào ngay</td><td style="padding:7px; text-align:center;">1 tuần</td></tr>
+        </table>
+
+        <p style="margin-top:24px; font-size:12px; color:#999; text-align:center; font-style:italic;">
+            Playbook này được xác lập đầu năm cùng với phân nhóm salon. Đánh giá lại khi phân nhóm lại vào Q1 năm sau.
+        </p>
+    </div>
+</div>
+
+<!-- Playbook overlay -->
+<div class="playbook-overlay" id="playbook-overlay" onclick="closePlaybook()"></div>
+<div class="playbook-panel" id="playbook-panel"></div>
+
+<script>
+// ======================== DATA ========================
+const DATA_PA7 = [{"name": "346 KT", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_curr": 1446.1, "tb_prev": 1726.6, "rolling": -16.2, "ebitda": 2.2, "dtt_curr": 346.7, "dtt_q1": 346.7, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "8 CVL", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_curr": 2484.2, "tb_prev": 2722.7, "rolling": -8.8, "ebitda": -2.9, "dtt_curr": 574.8, "dtt_q1": 574.8, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "12 LDT", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_curr": 1994.2, "tb_prev": 2418.9, "rolling": -17.6, "ebitda": 4.9, "dtt_curr": 463.2, "dtt_q1": 463.2, "m_prev": 12, "m_curr": 12, "pa7": "Ben vung"}, {"name": "382 NT", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_curr": 3658.4, "tb_prev": 3963.9, "rolling": -7.7, "ebitda": 15.9, "dtt_curr": 1023.3, "dtt_q1": 1023.3, "m_prev": 12, "m_curr": 12, "pa7": "Ben vung"}, {"name": "575 AC", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_curr": 2180.2, "tb_prev": 2840.4, "rolling": -23.2, "ebitda": 2.6, "dtt_curr": 490.5, "dtt_q1": 490.5, "m_prev": 12, "m_curr": 12, "pa7": "Ben vung"}, {"name": "927 HG", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_curr": 3125.8, "tb_prev": 3061.7, "rolling": 2.1, "ebitda": 12.7, "dtt_curr": 844.3, "dtt_q1": 844.3, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "151 CG", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_curr": 1329.8, "tb_prev": 1479.2, "rolling": -10.1, "ebitda": -7.1, "dtt_curr": 319.2, "dtt_q1": 319.2, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "103 TN", "tinh": "HCM", "gdkv": "Nguyễn Việt Cường", "tb_curr": 4583.2, "tb_prev": 4295.7, "rolling": 6.7, "ebitda": 14.6, "dtt_curr": 1037.1, "dtt_q1": 1037.1, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "25 TD", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_curr": 2471.6, "tb_prev": 2680.9, "rolling": -7.8, "ebitda": 1.3, "dtt_curr": 620.6, "dtt_q1": 620.6, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "483 TN", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_curr": 1873.7, "tb_prev": 2255.8, "rolling": -16.9, "ebitda": 3.4, "dtt_curr": 416.4, "dtt_q1": 416.4, "m_prev": 12, "m_curr": 12, "pa7": "Ben vung"}, {"name": "708 LTT", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_curr": 1298.2, "tb_prev": 1464.8, "rolling": -11.4, "ebitda": -2.0, "dtt_curr": 276.1, "dtt_q1": 276.1, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "420 HTP", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_curr": 3004.3, "tb_prev": 3135.2, "rolling": -4.2, "ebitda": 1.6, "dtt_curr": 592.8, "dtt_q1": 592.8, "m_prev": 12, "m_curr": 12, "pa7": "Dinh hinh"}, {"name": "451 PVT", "tinh": "Dong Nai", "gdkv": "Nguyễn Việt Cường", "tb_curr": 971.1, "tb_prev": 1436.4, "rolling": -32.4, "ebitda": -18.2, "dtt_curr": 215.3, "dtt_q1": 215.3, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "730 TL10", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_curr": 2509.2, "tb_prev": 2696.2, "rolling": -6.9, "ebitda": 2.3, "dtt_curr": 503.1, "dtt_q1": 503.1, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "80 PL BD", "tinh": "Binh Duong", "gdkv": "Nguyễn Việt Cường", "tb_curr": 1884.6, "tb_prev": 2640.3, "rolling": -28.6, "ebitda": 0.3, "dtt_curr": 402.3, "dtt_q1": 402.3, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "1180 QT", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_curr": 1527.9, "tb_prev": 1599.3, "rolling": -4.5, "ebitda": 8.8, "dtt_curr": 371.2, "dtt_q1": 371.2, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "29 HB", "tinh": "HCM", "gdkv": "Nguyễn Việt Cường", "tb_curr": 2150.7, "tb_prev": 2397.9, "rolling": -10.3, "ebitda": -0.3, "dtt_curr": 464.0, "dtt_q1": 464.0, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "255 NAN", "tinh": "Binh Duong", "gdkv": "Nguyễn Việt Cường", "tb_curr": 1932.5, "tb_prev": 2059.6, "rolling": -6.2, "ebitda": -2.3, "dtt_curr": 417.6, "dtt_q1": 417.6, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "312 LVS", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_curr": 3098.5, "tb_prev": 3106.7, "rolling": -0.3, "ebitda": 7.2, "dtt_curr": 687.7, "dtt_q1": 687.7, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "113 THD AG", "tinh": "An Giang", "gdkv": "Tống Xuân Quyền", "tb_curr": 944.9, "tb_prev": 1359.5, "rolling": -30.5, "ebitda": -4.2, "dtt_curr": 225.4, "dtt_q1": 225.4, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "363 LNQ TN", "tinh": "Thai Nguyen", "gdkv": "Phan Thị Hồng Gấm", "tb_curr": 1256.8, "tb_prev": 1419.8, "rolling": -11.5, "ebitda": -1.4, "dtt_curr": 279.1, "dtt_q1": 279.1, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "76 PVH", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_curr": 1332.8, "tb_prev": 1321.8, "rolling": 0.8, "ebitda": 5.7, "dtt_curr": 274.6, "dtt_q1": 274.6, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "236 DBT", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_curr": 2294.6, "tb_prev": 2431.2, "rolling": -5.6, "ebitda": -3.0, "dtt_curr": 461.1, "dtt_q1": 461.1, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "10 TP", "tinh": "HN", "gdkv": "Hoàng Nguyên Hội", "tb_curr": 2032.8, "tb_prev": 2268.5, "rolling": -10.4, "ebitda": 5.3, "dtt_curr": 551.8, "dtt_q1": 551.8, "m_prev": 12, "m_curr": 12, "pa7": "Ben vung"}, {"name": "168 NVC", "tinh": "HN", "gdkv": "Nguyễn Như Quỳnh", "tb_curr": 2788.2, "tb_prev": 2638.2, "rolling": 5.7, "ebitda": 11.5, "dtt_curr": 729.0, "dtt_q1": 729.0, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "237 NTT", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_curr": 3325.9, "tb_prev": 3031.6, "rolling": 9.7, "ebitda": 6.2, "dtt_curr": 758.3, "dtt_q1": 758.3, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "109 TQH", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_curr": 2303.0, "tb_prev": 2439.8, "rolling": -5.6, "ebitda": 6.0, "dtt_curr": 534.3, "dtt_q1": 534.3, "m_prev": 12, "m_curr": 12, "pa7": "Ben vung"}, {"name": "99 TSN", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_curr": 3113.2, "tb_prev": 3117.9, "rolling": -0.2, "ebitda": 11.3, "dtt_curr": 726.2, "dtt_q1": 726.2, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "50BT4 NPC LD", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_curr": 2173.0, "tb_prev": 1982.6, "rolling": 9.6, "ebitda": 7.0, "dtt_curr": 565.5, "dtt_q1": 565.5, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "186 DTH", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_curr": 2222.0, "tb_prev": 2161.4, "rolling": 2.8, "ebitda": 5.5, "dtt_curr": 559.8, "dtt_q1": 559.8, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "36 N1 BD", "tinh": "Binh Duong", "gdkv": "Nguyễn Việt Cường", "tb_curr": 1199.2, "tb_prev": 1297.5, "rolling": -7.6, "ebitda": 1.8, "dtt_curr": 279.0, "dtt_q1": 279.0, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "116 TK", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_curr": 2828.3, "tb_prev": 2468.1, "rolling": 14.6, "ebitda": 10.8, "dtt_curr": 715.7, "dtt_q1": 715.7, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "190 HB", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_curr": 1671.0, "tb_prev": 1892.8, "rolling": -11.7, "ebitda": 4.1, "dtt_curr": 379.8, "dtt_q1": 379.8, "m_prev": 12, "m_curr": 12, "pa7": "Ben vung"}, {"name": "264 LLQ", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_curr": 1621.0, "tb_prev": 2009.4, "rolling": -19.3, "ebitda": 1.7, "dtt_curr": 416.9, "dtt_q1": 416.9, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "145 THT", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_curr": 3059.7, "tb_prev": 2895.5, "rolling": 5.7, "ebitda": 5.7, "dtt_curr": 688.3, "dtt_q1": 688.3, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "90 NH", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_curr": 1435.1, "tb_prev": 1886.4, "rolling": -23.9, "ebitda": -2.1, "dtt_curr": 370.4, "dtt_q1": 370.4, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "202 DC", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_curr": 1968.6, "tb_prev": 2150.0, "rolling": -8.4, "ebitda": 10.5, "dtt_curr": 455.5, "dtt_q1": 455.5, "m_prev": 12, "m_curr": 12, "pa7": "Ben vung"}, {"name": "65 CD", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_curr": 881.4, "tb_prev": 783.8, "rolling": 12.5, "ebitda": -2.2, "dtt_curr": 214.3, "dtt_q1": 214.3, "m_prev": 12, "m_curr": 12, "pa7": "Dinh hinh"}, {"name": "7 DTP LA", "tinh": "Long An", "gdkv": "Tống Xuân Quyền", "tb_curr": 1021.8, "tb_prev": 1110.7, "rolling": -8.0, "ebitda": 11.9, "dtt_curr": 206.4, "dtt_q1": 206.4, "m_prev": 12, "m_curr": 12, "pa7": "Ben vung"}, {"name": "39 HBT", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_curr": 1967.4, "tb_prev": 2033.6, "rolling": -3.3, "ebitda": 17.3, "dtt_curr": 491.4, "dtt_q1": 491.4, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "4 LQD BN", "tinh": "Bac Ninh", "gdkv": "Nguyễn Như Quỳnh", "tb_curr": 676.7, "tb_prev": 701.1, "rolling": -3.5, "ebitda": -0.7, "dtt_curr": 136.6, "dtt_q1": 136.6, "m_prev": 12, "m_curr": 12, "pa7": "Dinh hinh"}, {"name": "401/1 NDT", "tinh": "HCM", "gdkv": "Nguyễn Việt Cường", "tb_curr": 1263.9, "tb_prev": 726.2, "rolling": 74.0, "ebitda": -0.8, "dtt_curr": 237.4, "dtt_q1": 237.4, "m_prev": 12, "m_curr": 12, "pa7": "Dinh hinh"}, {"name": "341 XVNT", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_curr": 1211.0, "tb_prev": 1256.8, "rolling": -3.6, "ebitda": -8.7, "dtt_curr": 236.4, "dtt_q1": 236.4, "m_prev": 12, "m_curr": 12, "pa7": "Dinh hinh"}, {"name": "148 TD", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_curr": 915.1, "tb_prev": 732.8, "rolling": 24.9, "ebitda": -2.3, "dtt_curr": 191.3, "dtt_q1": 191.3, "m_prev": 12, "m_curr": 12, "pa7": "Dinh hinh"}, {"name": "58 NVC NA", "tinh": "Nghe An", "gdkv": "Nguyễn Thị Huệ", "tb_curr": 1161.2, "tb_prev": 1216.5, "rolling": -4.5, "ebitda": 5.4, "dtt_curr": 258.0, "dtt_q1": 258.0, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "TG 25/4 QN", "tinh": "Quang Ninh", "gdkv": "Nguyễn Như Quỳnh", "tb_curr": 597.3, "tb_prev": 804.8, "rolling": -25.8, "ebitda": -24.1, "dtt_curr": 114.5, "dtt_q1": 114.5, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "62 LH", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_curr": 991.0, "tb_prev": 961.4, "rolling": 3.1, "ebitda": -2.3, "dtt_curr": 219.5, "dtt_q1": 219.5, "m_prev": 12, "m_curr": 12, "pa7": "Dinh hinh"}, {"name": "290 QT TH", "tinh": "Thanh Hoa", "gdkv": "Nguyễn Thị Huệ", "tb_curr": 774.3, "tb_prev": 794.9, "rolling": -2.6, "ebitda": 4.2, "dtt_curr": 184.4, "dtt_q1": 184.4, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "304 NT TH", "tinh": "Thanh Hoa", "gdkv": "Nguyễn Thị Huệ", "tb_curr": 803.7, "tb_prev": 777.8, "rolling": 3.3, "ebitda": 5.5, "dtt_curr": 187.6, "dtt_q1": 187.6, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "80 TP TH", "tinh": "Thanh Hoa", "gdkv": "Nguyễn Thị Huệ", "tb_curr": 1064.5, "tb_prev": 957.7, "rolling": 11.2, "ebitda": 10.3, "dtt_curr": 245.7, "dtt_q1": 245.7, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "595 BT TH", "tinh": "Thanh Hoa", "gdkv": "Nguyễn Thị Huệ", "tb_curr": 782.5, "tb_prev": 796.0, "rolling": -1.7, "ebitda": 5.1, "dtt_curr": 201.4, "dtt_q1": 201.4, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "186 QT", "tinh": "HN", "gdkv": "Hoàng Nguyên Hội", "tb_curr": 603.8, "tb_prev": 720.0, "rolling": -16.1, "ebitda": -4.1, "dtt_curr": 141.1, "dtt_q1": 141.1, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "68 LN NA", "tinh": "Nghe An", "gdkv": "Nguyễn Thị Huệ", "tb_curr": 976.7, "tb_prev": 965.4, "rolling": 1.2, "ebitda": 4.8, "dtt_curr": 215.8, "dtt_q1": 215.8, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "11 PKT", "tinh": "HN", "gdkv": "Hoàng Nguyên Hội", "tb_curr": 1048.6, "tb_prev": 838.5, "rolling": 25.1, "ebitda": 2.4, "dtt_curr": 231.2, "dtt_q1": 231.2, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "55A NVL", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_curr": 1493.9, "tb_prev": 1168.3, "rolling": 27.9, "ebitda": 4.1, "dtt_curr": 357.9, "dtt_q1": 357.9, "m_prev": 12, "m_curr": 12, "pa7": "Phat trien"}, {"name": "1371 PVT", "tinh": "Dong Nai", "gdkv": "Nguyễn Việt Cường", "tb_curr": 1190.3, "tb_prev": 1375.1, "rolling": -13.4, "ebitda": -0.8, "dtt_curr": 244.3, "dtt_q1": 244.3, "m_prev": 12, "m_curr": 12, "pa7": "Nen mong"}, {"name": "1146 KVC", "tinh": "HCM", "gdkv": "Nguyễn Việt Cường", "tb_curr": 1219.0, "tb_prev": 1312.4, "rolling": -7.1, "ebitda": 1.2, "dtt_curr": 278.1, "dtt_q1": 278.1, "m_prev": 11, "m_curr": 12, "pa7": "Nen mong"}, {"name": "173 TN", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_curr": 1522.2, "tb_prev": 910.8, "rolling": 67.1, "ebitda": -0.8, "dtt_curr": 353.7, "dtt_q1": 353.7, "m_prev": 11, "m_curr": 12, "pa7": "Dinh hinh"}, {"name": "32 NAT", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_curr": 1000.3, "tb_prev": 949.8, "rolling": 5.3, "ebitda": -6.8, "dtt_curr": 240.6, "dtt_q1": 240.6, "m_prev": 8, "m_curr": 12, "pa7": "Dinh hinh"}];
+const MEDIAN_GROWTH_PA7 = -4.5;
+const MEDIAN_EBITDA_PA7 = 2.4;
+
+const DATA_PA_B = [{"name": "346 KT", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 48.9, "tb_end": 80.6, "sssg": 64.8, "ebitda": 2.2, "dtt_avg": 346.7, "dtt_q1": 346.7, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "8 CVL", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 79.9, "tb_end": 138.2, "sssg": 73.0, "ebitda": -2.9, "dtt_avg": 574.8, "dtt_q1": 574.8, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "12 LDT", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_start": 66.7, "tb_end": 112.3, "sssg": 68.4, "ebitda": 4.9, "dtt_avg": 463.2, "dtt_q1": 463.2, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "382 NT", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 131.2, "tb_end": 227.9, "sssg": 73.8, "ebitda": 15.9, "dtt_avg": 1023.3, "dtt_q1": 1023.3, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "575 AC", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 79.2, "tb_end": 131.8, "sssg": 66.4, "ebitda": 2.6, "dtt_avg": 490.5, "dtt_q1": 490.5, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "927 HG", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 101.3, "tb_end": 172.5, "sssg": 70.3, "ebitda": 12.7, "dtt_avg": 844.3, "dtt_q1": 844.3, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "151 CG", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 37.1, "tb_end": 76.2, "sssg": 105.4, "ebitda": -7.1, "dtt_avg": 319.2, "dtt_q1": 319.2, "days_start": 15, "days_end": 15, "group": "Dinh hinh"}, {"name": "103 TN", "tinh": "HCM", "gdkv": "Nguyễn Việt Cường", "tb_start": 161.7, "tb_end": 268.9, "sssg": 66.3, "ebitda": 14.6, "dtt_avg": 1037.1, "dtt_q1": 1037.1, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "25 TD", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_start": 87.3, "tb_end": 137.1, "sssg": 57.1, "ebitda": 1.3, "dtt_avg": 620.6, "dtt_q1": 620.6, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "483 TN", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_start": 62.4, "tb_end": 105.3, "sssg": 68.8, "ebitda": 3.4, "dtt_avg": 416.4, "dtt_q1": 416.4, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "708 LTT", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 40.5, "tb_end": 80.3, "sssg": 98.3, "ebitda": -2.0, "dtt_avg": 276.1, "dtt_q1": 276.1, "days_start": 15, "days_end": 15, "group": "Dinh hinh"}, {"name": "420 HTP", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_start": 87.5, "tb_end": 176.3, "sssg": 101.5, "ebitda": 1.6, "dtt_avg": 592.8, "dtt_q1": 592.8, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "451 PVT", "tinh": "Dong Nai", "gdkv": "Nguyễn Việt Cường", "tb_start": 40.6, "tb_end": 56.5, "sssg": 39.2, "ebitda": -18.2, "dtt_avg": 215.3, "dtt_q1": 215.3, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "730 TL10", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 87.1, "tb_end": 157.1, "sssg": 80.4, "ebitda": 2.3, "dtt_avg": 503.1, "dtt_q1": 503.1, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "80 PL BD", "tinh": "Binh Duong", "gdkv": "Nguyễn Việt Cường", "tb_start": 76.1, "tb_end": 102.3, "sssg": 34.4, "ebitda": 0.3, "dtt_avg": 402.3, "dtt_q1": 402.3, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "1180 QT", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_start": 41.1, "tb_end": 83.5, "sssg": 103.2, "ebitda": 8.8, "dtt_avg": 371.2, "dtt_q1": 371.2, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "29 HB", "tinh": "HCM", "gdkv": "Nguyễn Việt Cường", "tb_start": 70.8, "tb_end": 125.9, "sssg": 77.8, "ebitda": -0.3, "dtt_avg": 464.0, "dtt_q1": 464.0, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "255 NAN", "tinh": "Binh Duong", "gdkv": "Nguyễn Việt Cường", "tb_start": 61.3, "tb_end": 118.3, "sssg": 92.9, "ebitda": -2.3, "dtt_avg": 417.6, "dtt_q1": 417.6, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "312 LVS", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 96.5, "tb_end": 171.3, "sssg": 77.5, "ebitda": 7.2, "dtt_avg": 687.7, "dtt_q1": 687.7, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "113 THD AG", "tinh": "An Giang", "gdkv": "Tống Xuân Quyền", "tb_start": 36.4, "tb_end": 64.9, "sssg": 78.3, "ebitda": -4.2, "dtt_avg": 225.4, "dtt_q1": 225.4, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "363 LNQ TN", "tinh": "Thai Nguyen", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 35.3, "tb_end": 67.9, "sssg": 92.4, "ebitda": -1.4, "dtt_avg": 279.1, "dtt_q1": 279.1, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "76 PVH", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_start": 41.0, "tb_end": 81.5, "sssg": 98.8, "ebitda": 5.7, "dtt_avg": 274.6, "dtt_q1": 274.6, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "236 DBT", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_start": 63.3, "tb_end": 141.2, "sssg": 123.1, "ebitda": -3.0, "dtt_avg": 461.1, "dtt_q1": 461.1, "days_start": 15, "days_end": 15, "group": "Dinh hinh"}, {"name": "10 TP", "tinh": "HN", "gdkv": "Hoàng Nguyên Hội", "tb_start": 61.1, "tb_end": 111.5, "sssg": 82.5, "ebitda": 5.3, "dtt_avg": 551.8, "dtt_q1": 551.8, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "168 NVC", "tinh": "HN", "gdkv": "Nguyễn Như Quỳnh", "tb_start": 78.0, "tb_end": 157.9, "sssg": 102.4, "ebitda": 11.5, "dtt_avg": 729.0, "dtt_q1": 729.0, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "237 NTT", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_start": 100.5, "tb_end": 198.1, "sssg": 97.1, "ebitda": 6.2, "dtt_avg": 758.3, "dtt_q1": 758.3, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "109 TQH", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 66.1, "tb_end": 128.3, "sssg": 94.1, "ebitda": 6.0, "dtt_avg": 534.3, "dtt_q1": 534.3, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "99 TSN", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 94.5, "tb_end": 181.2, "sssg": 91.7, "ebitda": 11.3, "dtt_avg": 726.2, "dtt_q1": 726.2, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "50BT4 NPC LD", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 54.8, "tb_end": 120.3, "sssg": 119.5, "ebitda": 7.0, "dtt_avg": 565.5, "dtt_q1": 565.5, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "186 DTH", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_start": 71.5, "tb_end": 125.2, "sssg": 75.1, "ebitda": 5.5, "dtt_avg": 559.8, "dtt_q1": 559.8, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "36 N1 BD", "tinh": "Binh Duong", "gdkv": "Nguyễn Việt Cường", "tb_start": 40.0, "tb_end": 75.5, "sssg": 88.8, "ebitda": 1.8, "dtt_avg": 279.0, "dtt_q1": 279.0, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "116 TK", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 56.5, "tb_end": 143.1, "sssg": 153.3, "ebitda": 10.8, "dtt_avg": 715.7, "dtt_q1": 715.7, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "190 HB", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 50.7, "tb_end": 104.3, "sssg": 105.7, "ebitda": 4.1, "dtt_avg": 379.8, "dtt_q1": 379.8, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "264 LLQ", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 59.5, "tb_end": 84.5, "sssg": 42.0, "ebitda": 1.7, "dtt_avg": 416.9, "dtt_q1": 416.9, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "145 THT", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 86.3, "tb_end": 173.2, "sssg": 100.7, "ebitda": 5.7, "dtt_avg": 688.3, "dtt_q1": 688.3, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "90 NH", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 52.5, "tb_end": 84.8, "sssg": 61.5, "ebitda": -2.1, "dtt_avg": 370.4, "dtt_q1": 370.4, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "202 DC", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 56.9, "tb_end": 107.3, "sssg": 88.6, "ebitda": 10.5, "dtt_avg": 455.5, "dtt_q1": 455.5, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "65 CD", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 16.0, "tb_end": 45.1, "sssg": 181.9, "ebitda": -2.2, "dtt_avg": 214.3, "dtt_q1": 214.3, "days_start": 15, "days_end": 15, "group": "Dinh hinh"}, {"name": "7 DTP LA", "tinh": "Long An", "gdkv": "Tống Xuân Quyền", "tb_start": 33.5, "tb_end": 57.5, "sssg": 71.6, "ebitda": 11.9, "dtt_avg": 206.4, "dtt_q1": 206.4, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "39 HBT", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 52.3, "tb_end": 110.1, "sssg": 110.5, "ebitda": 17.3, "dtt_avg": 491.4, "dtt_q1": 491.4, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "4 LQD BN", "tinh": "Bac Ninh", "gdkv": "Nguyễn Như Quỳnh", "tb_start": 16.5, "tb_end": 32.5, "sssg": 97.0, "ebitda": -0.7, "dtt_avg": 136.6, "dtt_q1": 136.6, "days_start": 15, "days_end": 15, "group": "Dinh hinh"}, {"name": "401/1 NDT", "tinh": "HCM", "gdkv": "Nguyễn Việt Cường", "tb_start": 14.1, "tb_end": 69.1, "sssg": 389.4, "ebitda": -0.8, "dtt_avg": 237.4, "dtt_q1": 237.4, "days_start": 15, "days_end": 15, "group": "Dinh hinh"}, {"name": "341 XVNT", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_start": 38.7, "tb_end": 69.5, "sssg": 79.6, "ebitda": -8.7, "dtt_avg": 236.4, "dtt_q1": 236.4, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "148 TD", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 14.5, "tb_end": 45.5, "sssg": 213.8, "ebitda": -2.3, "dtt_avg": 191.3, "dtt_q1": 191.3, "days_start": 15, "days_end": 15, "group": "Dinh hinh"}, {"name": "58 NVC NA", "tinh": "Nghe An", "gdkv": "Nguyễn Thị Huệ", "tb_start": 32.3, "tb_end": 63.3, "sssg": 95.9, "ebitda": 5.4, "dtt_avg": 258.0, "dtt_q1": 258.0, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "TG 25/4 QN", "tinh": "Quang Ninh", "gdkv": "Nguyễn Như Quỳnh", "tb_start": 22.1, "tb_end": 30.3, "sssg": 37.1, "ebitda": -24.1, "dtt_avg": 114.5, "dtt_q1": 114.5, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "62 LH", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 20.1, "tb_end": 53.1, "sssg": 164.2, "ebitda": -2.3, "dtt_avg": 219.5, "dtt_q1": 219.5, "days_start": 15, "days_end": 15, "group": "Dinh hinh"}, {"name": "290 QT TH", "tinh": "Thanh Hoa", "gdkv": "Nguyễn Thị Huệ", "tb_start": 22.7, "tb_end": 43.5, "sssg": 91.6, "ebitda": 4.2, "dtt_avg": 184.4, "dtt_q1": 184.4, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "304 NT TH", "tinh": "Thanh Hoa", "gdkv": "Nguyễn Thị Huệ", "tb_start": 22.7, "tb_end": 43.5, "sssg": 91.6, "ebitda": 5.5, "dtt_avg": 187.6, "dtt_q1": 187.6, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "80 TP TH", "tinh": "Thanh Hoa", "gdkv": "Nguyễn Thị Huệ", "tb_start": 29.9, "tb_end": 61.2, "sssg": 104.7, "ebitda": 10.3, "dtt_avg": 245.7, "dtt_q1": 245.7, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "595 BT TH", "tinh": "Thanh Hoa", "gdkv": "Nguyễn Thị Huệ", "tb_start": 21.7, "tb_end": 44.8, "sssg": 106.5, "ebitda": 5.1, "dtt_avg": 201.4, "dtt_q1": 201.4, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "186 QT", "tinh": "HN", "gdkv": "Hoàng Nguyên Hội", "tb_start": 22.3, "tb_end": 37.3, "sssg": 67.3, "ebitda": -4.1, "dtt_avg": 141.1, "dtt_q1": 141.1, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "68 LN NA", "tinh": "Nghe An", "gdkv": "Nguyễn Thị Huệ", "tb_start": 28.3, "tb_end": 53.3, "sssg": 88.3, "ebitda": 4.8, "dtt_avg": 215.8, "dtt_q1": 215.8, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "11 PKT", "tinh": "HN", "gdkv": "Hoàng Nguyên Hội", "tb_start": 14.5, "tb_end": 55.7, "sssg": 284.1, "ebitda": 2.4, "dtt_avg": 231.2, "dtt_q1": 231.2, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "55A NVL", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 18.3, "tb_end": 78.9, "sssg": 331.1, "ebitda": 4.1, "dtt_avg": 357.9, "dtt_q1": 357.9, "days_start": 15, "days_end": 15, "group": "Phat trien"}, {"name": "1371 PVT", "tinh": "Dong Nai", "gdkv": "Nguyễn Việt Cường", "tb_start": 42.1, "tb_end": 63.5, "sssg": 50.8, "ebitda": -0.8, "dtt_avg": 244.3, "dtt_q1": 244.3, "days_start": 15, "days_end": 15, "group": "Nen mong"}, {"name": "1146 KVC", "tinh": "HCM", "gdkv": "Nguyễn Việt Cường", "tb_start": 39.9, "tb_end": 71.1, "sssg": 78.2, "ebitda": 1.2, "dtt_avg": 278.1, "dtt_q1": 278.1, "days_start": 15, "days_end": 15, "group": "Ben vung"}, {"name": "173 TN", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 12.7, "tb_end": 79.6, "sssg": 526.8, "ebitda": -0.8, "dtt_avg": 353.7, "dtt_q1": 353.7, "days_start": 15, "days_end": 15, "group": "Dinh hinh"}, {"name": "32 NAT", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_start": 30.3, "tb_end": 55.7, "sssg": 83.8, "ebitda": -6.8, "dtt_avg": 240.6, "dtt_q1": 240.6, "days_start": 15, "days_end": 15, "group": "Nen mong"}];
+const DATA_PA_C = [{"name": "10 TP", "tinh": "HN", "gdkv": "Hoàng Nguyên Hội", "tb_start": 63.1, "tb_end": 102.2, "sssg": 61.9, "ebitda": 5.3, "dtt_avg": 551.8, "dtt_q1": 551.8, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "168 NVC", "tinh": "HN", "gdkv": "Nguyễn Như Quỳnh", "tb_start": 84.2, "tb_end": 143.3, "sssg": 70.2, "ebitda": 11.5, "dtt_avg": 729.0, "dtt_q1": 729.0, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "237 NTT", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_start": 105.1, "tb_end": 182.5, "sssg": 73.6, "ebitda": 6.2, "dtt_avg": 758.3, "dtt_q1": 758.3, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "109 TQH", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 74.6, "tb_end": 116.3, "sssg": 55.9, "ebitda": 6.0, "dtt_avg": 534.3, "dtt_q1": 534.3, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "99 TSN", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 96.3, "tb_end": 169.2, "sssg": 75.7, "ebitda": 11.3, "dtt_avg": 726.2, "dtt_q1": 726.2, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "346 KT", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 44.5, "tb_end": 69.1, "sssg": 55.3, "ebitda": 2.2, "dtt_avg": 346.7, "dtt_q1": 346.7, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "8 CVL", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 78.6, "tb_end": 126.1, "sssg": 60.4, "ebitda": -2.9, "dtt_avg": 574.8, "dtt_q1": 574.8, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "12 LDT", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_start": 63.2, "tb_end": 101.8, "sssg": 61.1, "ebitda": 4.9, "dtt_avg": 463.2, "dtt_q1": 463.2, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "382 NT", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 117.2, "tb_end": 198.8, "sssg": 69.6, "ebitda": 15.9, "dtt_avg": 1023.3, "dtt_q1": 1023.3, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "575 AC", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 68.5, "tb_end": 113.5, "sssg": 65.7, "ebitda": 2.6, "dtt_avg": 490.5, "dtt_q1": 490.5, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "927 HG", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 99.3, "tb_end": 160.5, "sssg": 61.6, "ebitda": 12.7, "dtt_avg": 844.3, "dtt_q1": 844.3, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "151 CG", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 41.2, "tb_end": 67.8, "sssg": 64.6, "ebitda": -7.1, "dtt_avg": 319.2, "dtt_q1": 319.2, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "103 TN", "tinh": "HCM", "gdkv": "Nguyễn Việt Cường", "tb_start": 148.7, "tb_end": 243.1, "sssg": 63.5, "ebitda": 14.6, "dtt_avg": 1037.1, "dtt_q1": 1037.1, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "25 TD", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_start": 82.5, "tb_end": 126.3, "sssg": 53.1, "ebitda": 1.3, "dtt_avg": 620.6, "dtt_q1": 620.6, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "483 TN", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_start": 59.1, "tb_end": 96.3, "sssg": 62.9, "ebitda": 3.4, "dtt_avg": 416.4, "dtt_q1": 416.4, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "708 LTT", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 40.2, "tb_end": 70.9, "sssg": 76.4, "ebitda": -2.0, "dtt_avg": 276.1, "dtt_q1": 276.1, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "420 HTP", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_start": 95.1, "tb_end": 161.2, "sssg": 69.5, "ebitda": 1.6, "dtt_avg": 592.8, "dtt_q1": 592.8, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "451 PVT", "tinh": "Dong Nai", "gdkv": "Nguyễn Việt Cường", "tb_start": 30.5, "tb_end": 49.1, "sssg": 60.7, "ebitda": -18.2, "dtt_avg": 215.3, "dtt_q1": 215.3, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "730 TL10", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 79.8, "tb_end": 142.5, "sssg": 78.6, "ebitda": 2.3, "dtt_avg": 503.1, "dtt_q1": 503.1, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "80 PL BD", "tinh": "Binh Duong", "gdkv": "Nguyễn Việt Cường", "tb_start": 59.3, "tb_end": 93.5, "sssg": 57.7, "ebitda": 0.3, "dtt_avg": 402.3, "dtt_q1": 402.3, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "1180 QT", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_start": 47.2, "tb_end": 73.5, "sssg": 55.7, "ebitda": 8.8, "dtt_avg": 371.2, "dtt_q1": 371.2, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "29 HB", "tinh": "HCM", "gdkv": "Nguyễn Việt Cường", "tb_start": 67.8, "tb_end": 114.5, "sssg": 68.9, "ebitda": -0.3, "dtt_avg": 464.0, "dtt_q1": 464.0, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "255 NAN", "tinh": "Binh Duong", "gdkv": "Nguyễn Việt Cường", "tb_start": 61.3, "tb_end": 108.9, "sssg": 77.7, "ebitda": -2.3, "dtt_avg": 417.6, "dtt_q1": 417.6, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "312 LVS", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 98.5, "tb_end": 157.9, "sssg": 60.3, "ebitda": 7.2, "dtt_avg": 687.7, "dtt_q1": 687.7, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "113 THD AG", "tinh": "An Giang", "gdkv": "Tống Xuân Quyền", "tb_start": 30.8, "tb_end": 55.5, "sssg": 80.2, "ebitda": -4.2, "dtt_avg": 225.4, "dtt_q1": 225.4, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "363 LNQ TN", "tinh": "Thai Nguyen", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 39.9, "tb_end": 61.2, "sssg": 53.4, "ebitda": -1.4, "dtt_avg": 279.1, "dtt_q1": 279.1, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "76 PVH", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_start": 42.5, "tb_end": 73.3, "sssg": 72.5, "ebitda": 5.7, "dtt_avg": 274.6, "dtt_q1": 274.6, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "236 DBT", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_start": 72.7, "tb_end": 130.5, "sssg": 79.5, "ebitda": -3.0, "dtt_avg": 461.1, "dtt_q1": 461.1, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "50BT4 NPC LD", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 64.5, "tb_end": 107.5, "sssg": 66.7, "ebitda": 7.0, "dtt_avg": 565.5, "dtt_q1": 565.5, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "186 DTH", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_start": 72.1, "tb_end": 116.5, "sssg": 61.6, "ebitda": 5.5, "dtt_avg": 559.8, "dtt_q1": 559.8, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "36 N1 BD", "tinh": "Binh Duong", "gdkv": "Nguyễn Việt Cường", "tb_start": 38.3, "tb_end": 67.3, "sssg": 75.7, "ebitda": 1.8, "dtt_avg": 279.0, "dtt_q1": 279.0, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "116 TK", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 76.3, "tb_end": 131.5, "sssg": 72.3, "ebitda": 10.8, "dtt_avg": 715.7, "dtt_q1": 715.7, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "190 HB", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 52.9, "tb_end": 94.5, "sssg": 78.6, "ebitda": 4.1, "dtt_avg": 379.8, "dtt_q1": 379.8, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "264 LLQ", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 49.8, "tb_end": 74.5, "sssg": 49.6, "ebitda": 1.7, "dtt_avg": 416.9, "dtt_q1": 416.9, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "145 THT", "tinh": "HCM", "gdkv": "Nguyễn Thanh Sang", "tb_start": 95.8, "tb_end": 159.7, "sssg": 66.7, "ebitda": 5.7, "dtt_avg": 688.3, "dtt_q1": 688.3, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "90 NH", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 49.2, "tb_end": 75.1, "sssg": 52.6, "ebitda": -2.1, "dtt_avg": 370.4, "dtt_q1": 370.4, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "202 DC", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 62.5, "tb_end": 95.2, "sssg": 52.3, "ebitda": 10.5, "dtt_avg": 455.5, "dtt_q1": 455.5, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "65 CD", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 21.5, "tb_end": 39.7, "sssg": 84.7, "ebitda": -2.2, "dtt_avg": 214.3, "dtt_q1": 214.3, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "7 DTP LA", "tinh": "Long An", "gdkv": "Tống Xuân Quyền", "tb_start": 33.5, "tb_end": 51.5, "sssg": 53.7, "ebitda": 11.9, "dtt_avg": 206.4, "dtt_q1": 206.4, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "39 HBT", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 61.3, "tb_end": 100.5, "sssg": 63.9, "ebitda": 17.3, "dtt_avg": 491.4, "dtt_q1": 491.4, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "4 LQD BN", "tinh": "Bac Ninh", "gdkv": "Nguyễn Như Quỳnh", "tb_start": 18.5, "tb_end": 28.8, "sssg": 55.7, "ebitda": -0.7, "dtt_avg": 136.6, "dtt_q1": 136.6, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "401/1 NDT", "tinh": "HCM", "gdkv": "Nguyễn Việt Cường", "tb_start": 29.5, "tb_end": 61.5, "sssg": 108.5, "ebitda": -0.8, "dtt_avg": 237.4, "dtt_q1": 237.4, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "341 XVNT", "tinh": "HCM", "gdkv": "Tống Xuân Quyền", "tb_start": 39.5, "tb_end": 63.5, "sssg": 60.8, "ebitda": -8.7, "dtt_avg": 236.4, "dtt_q1": 236.4, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "148 TD", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 22.5, "tb_end": 40.3, "sssg": 79.1, "ebitda": -2.3, "dtt_avg": 191.3, "dtt_q1": 191.3, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "58 NVC NA", "tinh": "Nghe An", "gdkv": "Nguyễn Thị Huệ", "tb_start": 35.8, "tb_end": 57.3, "sssg": 60.1, "ebitda": 5.4, "dtt_avg": 258.0, "dtt_q1": 258.0, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "TG 25/4 QN", "tinh": "Quang Ninh", "gdkv": "Nguyễn Như Quỳnh", "tb_start": 19.8, "tb_end": 26.5, "sssg": 33.8, "ebitda": -24.1, "dtt_avg": 114.5, "dtt_q1": 114.5, "days_start": 61, "days_end": 30, "group": "Nen mong"}, {"name": "62 LH", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 27.5, "tb_end": 47.5, "sssg": 72.7, "ebitda": -2.3, "dtt_avg": 219.5, "dtt_q1": 219.5, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "290 QT TH", "tinh": "Thanh Hoa", "gdkv": "Nguyễn Thị Huệ", "tb_start": 22.8, "tb_end": 39.5, "sssg": 73.2, "ebitda": 4.2, "dtt_avg": 184.4, "dtt_q1": 184.4, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "304 NT TH", "tinh": "Thanh Hoa", "gdkv": "Nguyễn Thị Huệ", "tb_start": 23.8, "tb_end": 39.8, "sssg": 67.2, "ebitda": 5.5, "dtt_avg": 187.6, "dtt_q1": 187.6, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "80 TP TH", "tinh": "Thanh Hoa", "gdkv": "Nguyễn Thị Huệ", "tb_start": 31.2, "tb_end": 56.3, "sssg": 80.4, "ebitda": 10.3, "dtt_avg": 245.7, "dtt_q1": 245.7, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "595 BT TH", "tinh": "Thanh Hoa", "gdkv": "Nguyễn Thị Huệ", "tb_start": 22.8, "tb_end": 40.5, "sssg": 77.6, "ebitda": 5.1, "dtt_avg": 201.4, "dtt_q1": 201.4, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "186 QT", "tinh": "HN", "gdkv": "Hoàng Nguyên Hội", "tb_start": 18.8, "tb_end": 33.5, "sssg": 78.2, "ebitda": -4.1, "dtt_avg": 141.1, "dtt_q1": 141.1, "days_start": 61, "days_end": 30, "group": "Dinh hinh"}, {"name": "68 LN NA", "tinh": "Nghe An", "gdkv": "Nguyễn Thị Huệ", "tb_start": 30.2, "tb_end": 48.5, "sssg": 60.6, "ebitda": 4.8, "dtt_avg": 215.8, "dtt_q1": 215.8, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "11 PKT", "tinh": "HN", "gdkv": "Hoàng Nguyên Hội", "tb_start": 24.3, "tb_end": 49.8, "sssg": 104.9, "ebitda": 2.4, "dtt_avg": 231.2, "dtt_q1": 231.2, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "55A NVL", "tinh": "HN", "gdkv": "Đoàn Trung Đức", "tb_start": 30.5, "tb_end": 71.5, "sssg": 134.4, "ebitda": 4.1, "dtt_avg": 357.9, "dtt_q1": 357.9, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "1371 PVT", "tinh": "Dong Nai", "gdkv": "Nguyễn Việt Cường", "tb_start": 39.2, "tb_end": 57.5, "sssg": 46.7, "ebitda": -0.8, "dtt_avg": 244.3, "dtt_q1": 244.3, "days_start": 61, "days_end": 30, "group": "Nen mong"}, {"name": "1146 KVC", "tinh": "HCM", "gdkv": "Nguyễn Việt Cường", "tb_start": 38.2, "tb_end": 63.5, "sssg": 66.2, "ebitda": 1.2, "dtt_avg": 278.1, "dtt_q1": 278.1, "days_start": 61, "days_end": 30, "group": "Phat trien"}, {"name": "173 TN", "tinh": "HN", "gdkv": "Phan Thị Hồng Gấm", "tb_start": 37.8, "tb_end": 71.2, "sssg": 88.4, "ebitda": -0.8, "dtt_avg": 353.7, "dtt_q1": 353.7, "days_start": 44, "days_end": 30, "group": "Dinh hinh"}, {"name": "32 NAT", "tinh": "HCM", "gdkv": "Trịnh Văn Quang", "tb_start": 25.8, "tb_end": 49.8, "sssg": 93.0, "ebitda": -6.8, "dtt_avg": 240.6, "dtt_q1": 240.6, "days_start": 52, "days_end": 30, "group": "Dinh hinh"}];
+const DATA_PA9 = [
+{name: "10 TP", tinh: "HN", gdkv: "Hoàng Nguyên Hội", sssg: 0.15, cmgr_pct: 0.15, r2: 0.014, n_months: 12, ebitda: 5.3, dtt_avg: 551.8, dtt_q1: 551.8, tb_end: 67.7, group: "Ben vung"},
+{name: "168 NVC", tinh: "HN", gdkv: "Nguyễn Như Quỳnh", sssg: 2.66, cmgr_pct: 2.66, r2: 0.574, n_months: 12, ebitda: 11.5, dtt_avg: 729.0, dtt_q1: 729.0, tb_end: 92.8, group: "Phat trien"},
+{name: "237 NTT", tinh: "HCM", gdkv: "Tống Xuân Quyền", sssg: 3.00, cmgr_pct: 3.00, r2: 0.753, n_months: 12, ebitda: 6.2, dtt_avg: 758.3, dtt_q1: 758.3, tb_end: 110.9, group: "Phat trien"},
+{name: "109 TQH", tinh: "HN", gdkv: "Đoàn Trung Đức", sssg: 0.61, cmgr_pct: 0.61, r2: 0.082, n_months: 12, ebitda: 6.0, dtt_avg: 534.3, dtt_q1: 534.3, tb_end: 76.8, group: "Ben vung"},
+{name: "99 TSN", tinh: "HCM", gdkv: "Nguyễn Thanh Sang", sssg: 1.82, cmgr_pct: 1.82, r2: 0.447, n_months: 12, ebitda: 11.3, dtt_avg: 726.2, dtt_q1: 726.2, tb_end: 103.8, group: "Phat trien"},
+{name: "346 KT", tinh: "HN", gdkv: "Phan Thị Hồng Gấm", sssg: 2.92, cmgr_pct: 2.92, r2: 0.663, n_months: 12, ebitda: 2.2, dtt_avg: 346.7, dtt_q1: 346.7, tb_end: 48.2, group: "Phat trien"},
+{name: "8 CVL", tinh: "HCM", gdkv: "Nguyễn Thanh Sang", sssg: 0.74, cmgr_pct: 0.74, r2: 0.099, n_months: 12, ebitda: -2.9, dtt_avg: 574.8, dtt_q1: 574.8, tb_end: 82.8, group: "Nen mong"},
+{name: "12 LDT", tinh: "HCM", gdkv: "Trịnh Văn Quang", sssg: -0.24, cmgr_pct: -0.24, r2: 0.009, n_months: 12, ebitda: 4.9, dtt_avg: 463.2, dtt_q1: 463.2, tb_end: 66.5, group: "Ben vung"},
+{name: "382 NT", tinh: "HN", gdkv: "Đoàn Trung Đức", sssg: 0.80, cmgr_pct: 0.80, r2: 0.152, n_months: 12, ebitda: 15.9, dtt_avg: 1023.3, dtt_q1: 1023.3, tb_end: 122.0, group: "Ben vung"},
+{name: "575 AC", tinh: "HCM", gdkv: "Nguyễn Thanh Sang", sssg: -0.83, cmgr_pct: -0.83, r2: 0.058, n_months: 12, ebitda: 2.6, dtt_avg: 490.5, dtt_q1: 490.5, tb_end: 72.7, group: "Ben vung"},
+{name: "927 HG", tinh: "HCM", gdkv: "Nguyễn Thanh Sang", sssg: 1.47, cmgr_pct: 1.47, r2: 0.414, n_months: 12, ebitda: 12.7, dtt_avg: 844.3, dtt_q1: 844.3, tb_end: 104.2, group: "Phat trien"},
+{name: "151 CG", tinh: "HN", gdkv: "Đoàn Trung Đức", sssg: 3.68, cmgr_pct: 3.68, r2: 0.603, n_months: 12, ebitda: -7.1, dtt_avg: 319.2, dtt_q1: 319.2, tb_end: 44.3, group: "Dinh hinh"},
+{name: "103 TN", tinh: "HCM", gdkv: "Nguyễn Việt Cường", sssg: 1.28, cmgr_pct: 1.28, r2: 0.389, n_months: 12, ebitda: 14.6, dtt_avg: 1037.1, dtt_q1: 1037.1, tb_end: 152.8, group: "Phat trien"},
+{name: "25 TD", tinh: "HCM", gdkv: "Tống Xuân Quyền", sssg: -0.81, cmgr_pct: -0.81, r2: 0.051, n_months: 12, ebitda: 1.3, dtt_avg: 620.6, dtt_q1: 620.6, tb_end: 82.4, group: "Ben vung"},
+{name: "483 TN", tinh: "HCM", gdkv: "Trịnh Văn Quang", sssg: 0.80, cmgr_pct: 0.80, r2: 0.124, n_months: 12, ebitda: 3.4, dtt_avg: 416.4, dtt_q1: 416.4, tb_end: 62.4, group: "Ben vung"},
+{name: "708 LTT", tinh: "HCM", gdkv: "Nguyễn Thanh Sang", sssg: 3.26, cmgr_pct: 3.26, r2: 0.729, n_months: 12, ebitda: -2.0, dtt_avg: 276.1, dtt_q1: 276.1, tb_end: 43.3, group: "Dinh hinh"},
+{name: "420 HTP", tinh: "HCM", gdkv: "Tống Xuân Quyền", sssg: 3.56, cmgr_pct: 3.56, r2: 0.658, n_months: 12, ebitda: 1.6, dtt_avg: 592.8, dtt_q1: 592.8, tb_end: 100.1, group: "Phat trien"},
+{name: "451 PVT", tinh: "Dong Nai", gdkv: "Nguyễn Việt Cường", sssg: -2.29, cmgr_pct: -2.29, r2: 0.241, n_months: 12, ebitda: -18.2, dtt_avg: 215.3, dtt_q1: 215.3, tb_end: 32.4, group: "Nen mong"},
+{name: "730 TL10", tinh: "HCM", gdkv: "Nguyễn Thanh Sang", sssg: 1.70, cmgr_pct: 1.70, r2: 0.248, n_months: 12, ebitda: 2.3, dtt_avg: 503.1, dtt_q1: 503.1, tb_end: 83.6, group: "Phat trien"},
+{name: "80 PL BD", tinh: "Binh Duong", gdkv: "Nguyễn Việt Cường", sssg: -2.42, cmgr_pct: -2.42, r2: 0.432, n_months: 12, ebitda: 0.3, dtt_avg: 402.3, dtt_q1: 402.3, tb_end: 62.8, group: "Ben vung"},
+{name: "1180 QT", tinh: "HCM", gdkv: "Trịnh Văn Quang", sssg: 1.09, cmgr_pct: 1.09, r2: 0.118, n_months: 12, ebitda: 8.8, dtt_avg: 371.2, dtt_q1: 371.2, tb_end: 50.9, group: "Phat trien"},
+{name: "29 HB", tinh: "HCM", gdkv: "Nguyễn Việt Cường", sssg: 1.24, cmgr_pct: 1.24, r2: 0.158, n_months: 12, ebitda: -0.3, dtt_avg: 464.0, dtt_q1: 464.0, tb_end: 71.7, group: "Dinh hinh"},
+{name: "255 NAN", tinh: "Binh Duong", gdkv: "Nguyễn Việt Cường", sssg: 2.32, cmgr_pct: 2.32, r2: 0.397, n_months: 12, ebitda: -2.3, dtt_avg: 417.6, dtt_q1: 417.6, tb_end: 64.4, group: "Dinh hinh"},
+{name: "312 LVS", tinh: "HCM", gdkv: "Nguyễn Thanh Sang", sssg: 0.64, cmgr_pct: 0.64, r2: 0.085, n_months: 12, ebitda: 7.2, dtt_avg: 687.7, dtt_q1: 687.7, tb_end: 103.3, group: "Ben vung"},
+{name: "113 THD AG", tinh: "An Giang", gdkv: "Tống Xuân Quyền", sssg: -0.22, cmgr_pct: -0.22, r2: 0.002, n_months: 12, ebitda: -4.2, dtt_avg: 225.4, dtt_q1: 225.4, tb_end: 31.5, group: "Nen mong"},
+{name: "363 LNQ TN", tinh: "Thai Nguyen", gdkv: "Phan Thị Hồng Gấm", sssg: 0.12, cmgr_pct: 0.12, r2: 0.001, n_months: 12, ebitda: -1.4, dtt_avg: 279.1, dtt_q1: 279.1, tb_end: 41.9, group: "Nen mong"},
+{name: "76 PVH", tinh: "HCM", gdkv: "Trịnh Văn Quang", sssg: 1.40, cmgr_pct: 1.40, r2: 0.142, n_months: 12, ebitda: 5.7, dtt_avg: 274.6, dtt_q1: 274.6, tb_end: 44.4, group: "Phat trien"},
+{name: "236 DBT", tinh: "HCM", gdkv: "Tống Xuân Quyền", sssg: 2.95, cmgr_pct: 2.95, r2: 0.547, n_months: 12, ebitda: -3.0, dtt_avg: 461.1, dtt_q1: 461.1, tb_end: 76.4, group: "Dinh hinh"},
+{name: "50BT4 NPC LD", tinh: "HN", gdkv: "Phan Thị Hồng Gấm", sssg: 1.68, cmgr_pct: 1.68, r2: 0.280, n_months: 12, ebitda: 7.0, dtt_avg: 565.5, dtt_q1: 565.5, tb_end: 72.4, group: "Phat trien"},
+{name: "186 DTH", tinh: "HCM", gdkv: "Tống Xuân Quyền", sssg: 0.80, cmgr_pct: 0.80, r2: 0.102, n_months: 12, ebitda: 5.5, dtt_avg: 559.8, dtt_q1: 559.8, tb_end: 74.1, group: "Ben vung"},
+{name: "36 N1 BD", tinh: "Binh Duong", gdkv: "Nguyễn Việt Cường", sssg: 1.47, cmgr_pct: 1.47, r2: 0.151, n_months: 12, ebitda: 1.8, dtt_avg: 279.0, dtt_q1: 279.0, tb_end: 40.0, group: "Phat trien"},
+{name: "116 TK", tinh: "HN", gdkv: "Đoàn Trung Đức", sssg: 4.70, cmgr_pct: 4.70, r2: 0.810, n_months: 12, ebitda: 10.8, dtt_avg: 715.7, dtt_q1: 715.7, tb_end: 94.3, group: "Phat trien"},
+{name: "190 HB", tinh: "HCM", gdkv: "Nguyễn Thanh Sang", sssg: 2.74, cmgr_pct: 2.74, r2: 0.583, n_months: 12, ebitda: 4.1, dtt_avg: 379.8, dtt_q1: 379.8, tb_end: 55.7, group: "Phat trien"},
+{name: "264 LLQ", tinh: "HN", gdkv: "Phan Thị Hồng Gấm", sssg: -2.04, cmgr_pct: -2.04, r2: 0.245, n_months: 12, ebitda: 1.7, dtt_avg: 416.9, dtt_q1: 416.9, tb_end: 54.0, group: "Ben vung"},
+{name: "145 THT", tinh: "HCM", gdkv: "Nguyễn Thanh Sang", sssg: 1.55, cmgr_pct: 1.55, r2: 0.365, n_months: 12, ebitda: 5.7, dtt_avg: 688.3, dtt_q1: 688.3, tb_end: 102.0, group: "Phat trien"},
+{name: "90 NH", tinh: "HN", gdkv: "Đoàn Trung Đức", sssg: -0.60, cmgr_pct: -0.60, r2: 0.021, n_months: 12, ebitda: -2.1, dtt_avg: 370.4, dtt_q1: 370.4, tb_end: 47.8, group: "Nen mong"},
+{name: "202 DC", tinh: "HN", gdkv: "Phan Thị Hồng Gấm", sssg: 0.21, cmgr_pct: 0.21, r2: 0.009, n_months: 12, ebitda: 10.5, dtt_avg: 455.5, dtt_q1: 455.5, tb_end: 65.5, group: "Ben vung"},
+{name: "65 CD", tinh: "HN", gdkv: "Đoàn Trung Đức", sssg: 5.56, cmgr_pct: 5.56, r2: 0.854, n_months: 12, ebitda: -2.2, dtt_avg: 214.3, dtt_q1: 214.3, tb_end: 29.4, group: "Dinh hinh"},
+{name: "7 DTP LA", tinh: "Long An", gdkv: "Tống Xuân Quyền", sssg: 0.22, cmgr_pct: 0.22, r2: 0.003, n_months: 12, ebitda: 11.9, dtt_avg: 206.4, dtt_q1: 206.4, tb_end: 34.1, group: "Ben vung"},
+{name: "39 HBT", tinh: "HN", gdkv: "Phan Thị Hồng Gấm", sssg: 1.87, cmgr_pct: 1.87, r2: 0.478, n_months: 12, ebitda: 17.3, dtt_avg: 491.4, dtt_q1: 491.4, tb_end: 65.6, group: "Phat trien"},
+{name: "4 LQD BN", tinh: "Bac Ninh", gdkv: "Nguyễn Như Quỳnh", sssg: 3.18, cmgr_pct: 3.18, r2: 0.602, n_months: 12, ebitda: -0.7, dtt_avg: 136.6, dtt_q1: 136.6, tb_end: 22.6, group: "Dinh hinh"},
+{name: "401/1 NDT", tinh: "HCM", gdkv: "Nguyễn Việt Cường", sssg: 8.02, cmgr_pct: 8.02, r2: 0.919, n_months: 12, ebitda: -0.8, dtt_avg: 237.4, dtt_q1: 237.4, tb_end: 42.1, group: "Dinh hinh"},
+{name: "341 XVNT", tinh: "HCM", gdkv: "Tống Xuân Quyền", sssg: 0.88, cmgr_pct: 0.88, r2: 0.049, n_months: 12, ebitda: -8.7, dtt_avg: 236.4, dtt_q1: 236.4, tb_end: 40.4, group: "Nen mong"},
+{name: "148 TD", tinh: "HN", gdkv: "Phan Thị Hồng Gấm", sssg: 7.44, cmgr_pct: 7.44, r2: 0.810, n_months: 12, ebitda: -2.3, dtt_avg: 191.3, dtt_q1: 191.3, tb_end: 30.5, group: "Dinh hinh"},
+{name: "58 NVC NA", tinh: "Nghe An", gdkv: "Nguyễn Thị Huệ", sssg: 0.90, cmgr_pct: 0.90, r2: 0.129, n_months: 12, ebitda: 5.4, dtt_avg: 258.0, dtt_q1: 258.0, tb_end: 38.7, group: "Ben vung"},
+{name: "TG 25/4 QN", tinh: "Quang Ninh", gdkv: "Nguyễn Như Quỳnh", sssg: -2.82, cmgr_pct: -2.82, r2: 0.324, n_months: 12, ebitda: -24.1, dtt_avg: 114.5, dtt_q1: 114.5, tb_end: 19.9, group: "Nen mong"},
+{name: "62 LH", tinh: "HN", gdkv: "Đoàn Trung Đức", sssg: 3.38, cmgr_pct: 3.38, r2: 0.652, n_months: 12, ebitda: -2.3, dtt_avg: 219.5, dtt_q1: 219.5, tb_end: 33.0, group: "Dinh hinh"},
+{name: "290 QT TH", tinh: "Thanh Hoa", gdkv: "Nguyễn Thị Huệ", sssg: 0.51, cmgr_pct: 0.51, r2: 0.036, n_months: 12, ebitda: 4.2, dtt_avg: 184.4, dtt_q1: 184.4, tb_end: 25.8, group: "Ben vung"},
+{name: "304 NT TH", tinh: "Thanh Hoa", gdkv: "Nguyễn Thị Huệ", sssg: 0.90, cmgr_pct: 0.90, r2: 0.046, n_months: 12, ebitda: 5.5, dtt_avg: 187.6, dtt_q1: 187.6, tb_end: 26.8, group: "Ben vung"},
+{name: "80 TP TH", tinh: "Thanh Hoa", gdkv: "Nguyễn Thị Huệ", sssg: 2.13, cmgr_pct: 2.13, r2: 0.563, n_months: 12, ebitda: 10.3, dtt_avg: 245.7, dtt_q1: 245.7, tb_end: 35.5, group: "Phat trien"},
+{name: "595 BT TH", tinh: "Thanh Hoa", gdkv: "Nguyễn Thị Huệ", sssg: 1.97, cmgr_pct: 1.97, r2: 0.413, n_months: 12, ebitda: 5.1, dtt_avg: 201.4, dtt_q1: 201.4, tb_end: 26.1, group: "Phat trien"},
+{name: "186 QT", tinh: "HN", gdkv: "Hoàng Nguyên Hội", sssg: -0.57, cmgr_pct: -0.57, r2: 0.020, n_months: 12, ebitda: -4.1, dtt_avg: 141.1, dtt_q1: 141.1, tb_end: 20.1, group: "Nen mong"},
+{name: "68 LN NA", tinh: "Nghe An", gdkv: "Nguyễn Thị Huệ", sssg: 0.26, cmgr_pct: 0.26, r2: 0.006, n_months: 12, ebitda: 4.8, dtt_avg: 215.8, dtt_q1: 215.8, tb_end: 32.6, group: "Ben vung"},
+{name: "11 PKT", tinh: "HN", gdkv: "Hoàng Nguyên Hội", sssg: 7.56, cmgr_pct: 7.56, r2: 0.907, n_months: 12, ebitda: 2.4, dtt_avg: 231.2, dtt_q1: 231.2, tb_end: 34.9, group: "Phat trien"},
+{name: "55A NVL", tinh: "HN", gdkv: "Đoàn Trung Đức", sssg: 7.21, cmgr_pct: 7.21, r2: 0.773, n_months: 12, ebitda: 4.1, dtt_avg: 357.9, dtt_q1: 357.9, tb_end: 49.8, group: "Phat trien"},
+{name: "1371 PVT", tinh: "Dong Nai", gdkv: "Nguyễn Việt Cường", sssg: -1.77, cmgr_pct: -1.77, r2: 0.185, n_months: 12, ebitda: -0.8, dtt_avg: 244.3, dtt_q1: 244.3, tb_end: 39.7, group: "Nen mong"},
+{name: "1146 KVC", tinh: "HCM", gdkv: "Nguyễn Việt Cường", sssg: 2.25, cmgr_pct: 2.25, r2: 0.306, n_months: 11, ebitda: 1.2, dtt_avg: 278.1, dtt_q1: 278.1, tb_end: 40.6, group: "Phat trien"},
+{name: "173 TN", tinh: "HN", gdkv: "Phan Thị Hồng Gấm", sssg: 8.56, cmgr_pct: 8.56, r2: 0.830, n_months: 11, ebitda: -0.8, dtt_avg: 353.7, dtt_q1: 353.7, tb_end: 50.7, group: "Dinh hinh"},
+{name: "32 NAT", tinh: "HCM", gdkv: "Trịnh Văn Quang", sssg: 5.13, cmgr_pct: 5.13, r2: 0.724, n_months: 8, ebitda: -6.8, dtt_avg: 240.6, dtt_q1: 240.6, tb_end: 33.4, group: "Dinh hinh"}
+];
+
+const MEDIAN_PA9 = 1.09;
+const MEDIAN_B = 95.4;
+const MEDIAN_C = 47.6;
+
+// ======================== CONFIG ========================
+const GROUP_COLORS = {
+    'Phat trien': {fill: 'rgba(76, 175, 80, 0.7)', stroke: '#4CAF50', bg: '#4CAF50'},
+    'Dinh hinh': {fill: 'rgba(255, 152, 0, 0.7)', stroke: '#FF9800', bg: '#FF9800'},
+    'Ben vung': {fill: 'rgba(33, 150, 243, 0.7)', stroke: '#2196F3', bg: '#2196F3'},
+    'Nen mong': {fill: 'rgba(244, 67, 54, 0.7)', stroke: '#F44336', bg: '#F44336'},
+    'Khong xep nhom': {fill: 'rgba(158,158,158,0.7)', stroke: '#9E9E9E', bg: '#9E9E9E'},
+};
+const GROUP_VN = {'Phat trien':'Phát triển','Dinh hinh':'Định hình','Ben vung':'Bền vững','Nen mong':'Nền móng','Khong xep nhom':'Không xếp nhóm'};
+const GROUP_ORDER = ['Phat trien','Dinh hinh','Ben vung','Nen mong'];
+
+// ======================== PLAYBOOK DATA ========================
+const PLAYBOOK = {
+'Phat trien': {
+    huongLon: 'Cân bằng',
+    huongLonDesc: 'Salon tự nuôi mình, giữ nguyên nguồn lực, duy trì nhịp.',
+    banChat: 'Salon có đà tăng trưởng khách và biên lợi nhuận dương. Cả hai trục đều thuận lợi, bài toán là duy trì nhịp hiện tại và khai thác chiều sâu.',
+    tinhThan: 'Giữ ổn định, cải thiện dần. Nâng giá trị mỗi lượt khách hơn là thêm lượt khách mới.',
+    stats: 'SSSG = 135% | EBITDA = 6.0% | DTT TB = 424M/tháng',
+    soSalon: 16,
+    mucTieu: [{truc:'Khách',huong:'Giữ ổn định nền khách, đặc biệt khách cũ',ts:'50%'},{truc:'EBITDA',huong:'Bảo vệ biên ≥ 6%',ts:'50%'}],
+    nenLam: ['Giữ nền khách cũ — Salon chịu trách nhiệm chính','Nâng giá trị đơn hàng — Thương mại. Đòn bẩy doanh thu chính khi không cần thêm khách','Giữ đội hình thợ lõi — Nhân sự / Vận hành. Đây là nơi giữ người, không phải nơi lấy người đi'],
+    khongNen: [
+        {dieu:'Điều thợ giỏi đi salon khác',sao:'Xáo trộn đội hình đang ổn → doanh thu giảm, thợ còn lại mất động lực'},
+        {dieu:'Đổ ngân sách tiếp thị hút khách mới',sao:'Salon đã đủ/quá tải → lãng phí + giảm trải nghiệm khách hiện có'},
+        {dieu:'Tăng giá đột ngột',sao:'Rủi ro mất khách trung thành'},
+        {dieu:'Thay đổi quy trình khi chưa có vấn đề rõ ràng',sao:'Ưu tiên ổn định hơn thử nghiệm'},
+    ],
+    matrix: {tiepThi:'Giữ khách. Không hút mới',thuongMai:'Nâng giá trị đơn hàng',gia:'KB2-KB3, có dư địa nâng',tho:'Giữ lõi, không điều đi',thuongSM:'CSLN 50/50',thanhTra:'1x/tháng',smCan:'Giữ nhịp, ổn định'},
+},
+'Dinh hinh': {
+    huongLon: 'Đầu tư chuyển hóa',
+    huongLonDesc: 'Nhận nguồn lực chất lượng cao (thợ giỏi, năng lực quản lý) từ hệ thống. Thị trường đã chứng minh chấp nhận, bài toán là chuyển hóa lượt khách thành lợi nhuận.',
+    banChat: 'Salon có đà tăng trưởng lượt khách mạnh, biên lợi nhuận chưa dương. Lượt khách đã có, bài toán là tối ưu chi phí và nâng giá trị mỗi lượt khách.',
+    tinhThan: 'Giữ đà khách, kỷ luật tài chính. Đầu tư ở đây là đưa người giỏi đến (thay thế, không thêm đầu người).',
+    stats: 'SSSG = 140% | EBITDA = -3.2% | DTT TB = 282M/tháng',
+    soSalon: 14,
+    mucTieu: [{truc:'Khách',huong:'Giữ đà hiện có — không đánh đổi lượt khách',ts:'40%'},{truc:'EBITDA',huong:'Chuyển từ âm → dương. Cải thiện ≥ 5 điểm %',ts:'60%'}],
+    nenLam: ['Rà soát chi phí — Tài chính / Vận hành. Tập trung 3 dòng chi phí lớn nhất (nhân sự, mặt bằng, vật tư)','Nâng giá trị đơn hàng thay vì thêm lượt khách — Thương mại','SM phải đọc được P&L — Nhân sự. SM nhóm này cần hiểu số liệu, biết tối ưu đúng chỗ','Điều thợ giỏi đến — Nhân sự / Vận hành. Salon có khách, cần người khai thác tốt hơn'],
+    khongNen: [
+        {dieu:'Đổ tiếp thị hút thêm khách khi chi phí chưa kiểm soát',sao:'Thêm lượt khách nhưng lỗ thêm — cần lành mạnh hoá trước'},
+        {dieu:'Tuyển thêm người khi chưa rà định biên',sao:'Chi phí nhân sự là dòng lớn nhất — tuyển thêm khi chưa rõ nhu cầu sẽ tăng lỗ'},
+        {dieu:'Giảm giá để "giữ khách"',sao:'Đang lỗ mà giảm giá → biên lợi nhuận càng mỏng'},
+        {dieu:'Bỏ qua rà soát chi phí hàng tháng',sao:'Nhóm này cần kỷ luật tài chính liên tục'},
+    ],
+    matrix: {tiepThi:'Thấp. Không đổ thêm',thuongMai:'Nâng giá trị đơn hàng, rà soát cấu trúc bill',gia:'Rà soát kỹ CPI/EPI',tho:'Điều thợ giỏi đến',thuongSM:'CSLN 40/60 + thưởng cải thiện biên x1.2',thanhTra:'2x/tháng',smCan:'Đọc P&L, tối ưu chi phí'},
+},
+'Ben vung': {
+    huongLon: 'Khai thác',
+    huongLonDesc: 'Salon tạo ra lợi nhuận và nguồn lực dư, có thể chia sẻ cho hệ thống (điều thợ, đóng góp lợi nhuận). Vẫn duy trì chất lượng, không mở rộng.',
+    banChat: 'Salon có nền khách ổn định, biên lợi nhuận dương, doanh thu ổn. Tăng trưởng lượt khách chậm lại — bài toán là giữ chất lượng mối quan hệ với khách hiện có.',
+    tinhThan: 'Bảo vệ nền khách cũ, tối ưu hiệu quả. Chất lượng trải nghiệm và mối quan hệ thợ-khách là đòn bẩy chính.',
+    stats: 'SSSG = 72% | EBITDA = 6.7% | DTT TB = 523M/tháng',
+    soSalon: 22,
+    mucTieu: [{truc:'Khách',huong:'Bảo vệ khách cũ, tăng nhẹ lượt khách dần',ts:'30%'},{truc:'EBITDA',huong:'Cải thiện biên, bảo vệ ≥ 6.7%',ts:'70%'}],
+    nenLam: ['Giữ khách cũ / Kéo khách quay lại — Salon chịu trách nhiệm chính. Tiếp thị hỗ trợ nhắc lịch','Cải thiện biên — Vận hành / Nhân sự. Có thể điều bớt thợ tốt (lương cao) sang nhóm khác cần hơn','Nâng giá trị đơn hàng qua khách quen — Thương mại. Khách cũ dễ tư vấn thêm dịch vụ hơn'],
+    khongNen: [
+        {dieu:'Đổ tiếp thị hút khách mới cho salon đang mất khách cũ',sao:'Vấn đề là giữ khách, không phải tìm khách mới'},
+        {dieu:'Cắt chi phí nhân sự quá mức',sao:'Đang có lãi — cắt quá mức → giảm trải nghiệm → mất khách nhanh hơn'},
+        {dieu:'Bỏ qua R8W giảm vì "doanh thu vẫn ổn"',sao:'R8W là chỉ báo sớm. Khi doanh thu giảm thì đã muộn 2-3 tháng'},
+        {dieu:'Giảm giá hàng loạt để kích lượt khách',sao:'Làm mỏng biên lợi nhuận, thu hút sai tệp khách'},
+    ],
+    matrix: {tiepThi:'Giữ khách 80/20. Kéo khách quay lại',thuongMai:'Nâng giá trị qua khách quen',gia:'KB3, giữ ổn định',tho:'Có thể bớt thợ tốt → nhóm khác',thuongSM:'CSLN 30/70',thanhTra:'1-2x/tháng',smCan:'Giữ khách, chăm trải nghiệm'},
+},
+'Nen mong': {
+    huongLon: 'Đầu tư nền tảng',
+    huongLonDesc: 'Nhận công sức quản lý và sự sát cánh từ cấp trên. Chưa nên bỏ tiền lớn — nền chưa vững thì tiền chảy đi.',
+    banChat: 'Salon đang trong giai đoạn xây dựng hoặc xây dựng lại. Bài toán là ổn định nền tảng trước, sau đó mới tính đến tăng trưởng.',
+    tinhThan: 'Tập trung vào nền tảng — ổn định vận hành, kiểm soát chi phí, xây dựng từng bước. Mục tiêu theo cột mốc.',
+    stats: 'SSSG = 70% | EBITDA = -7.5% | DTT TB = 284M/tháng',
+    soSalon: 7,
+    mucTieu: [{truc:'Cột mốc 1',huong:'EBITDA chuyển từ âm → dương → Thưởng 10M',ts:''},{truc:'Cột mốc 2',huong:'Biên EBITDA cải thiện ≥ 3 điểm % → Thưởng 8M',ts:''},{truc:'Cột mốc 3',huong:'Tăng trưởng DTT ≥ 10% → Thưởng 8M',ts:''}],
+    nenLam: ['Ổn định nền tảng vận hành — SM phù hợp (hoặc thay nếu cần). Kỷ luật cơ bản trước. GĐKV sát cánh','Rà soát chi phí mặt bằng + định biên — Tài chính / Vận hành. Không đầu tư thêm','Xây nền khách, SAU KHI ổn định vận hành — Tiếp thị. Giá cạnh tranh để hút khách'],
+    khongNen: [
+        {dieu:'Áp cùng cơ chế thưởng với Phát triển/Bền vững',sao:'SM không có cơ hội đạt % DTT → mất động lực. Cần dùng cột mốc'},
+        {dieu:'Đổ tiếp thị trước khi ổn định vận hành',sao:'Hút khách đến khi trải nghiệm chưa tốt → hại thương hiệu + lãng phí'},
+        {dieu:'Bỏ qua vì quy mô nhỏ',sao:'7 salon × lỗ hàng tháng = ăn mòn lợi nhuận toàn hệ thống'},
+        {dieu:'Khuyến khích SM bỏ tiền cam kết hiệu quả',sao:'Salon đang xây dựng, rủi ro cao → dễ mất động lực'},
+    ],
+    matrix: {tiepThi:'Hút khách SAU KHI ổn định nền',thuongMai:'Giữ đơn giản',gia:'KB1, cạnh tranh',tho:'Tối ưu định biên',thuongSM:'Cột mốc (tối đa 30M)',thanhTra:'3-4x/tháng',smCan:'Ổn định nền, kỷ luật vận hành'},
+},
+};
+
+// ======================== CHART ENGINE ========================
+const MARGIN = {top: 40, right: 40, bottom: 50, left: 60};
+const chartInstances = {};
+let activeTab = 'pa7';
+
+function getChartDims(svgEl) {
+    // Same approach as working test: use parent clientWidth
+    const w = svgEl.parentElement.clientWidth;
+    const h = 650;
+    svgEl.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    return {w, h, plotW: w - MARGIN.left - MARGIN.right, plotH: h - MARGIN.top - MARGIN.bottom};
+}
+
+function normalizeGroup(g) {
+    if (!g) return 'Khong xep nhom';
+    if (g.startsWith('Khong')) return 'Khong xep nhom';
+    return g;
+}
+
+function prepareData(tabId) {
+    let items = [];
+    if (tabId === 'pa7') {
+        DATA_PA7.forEach(s => {
+            items.push({name:s.name, tinh:s.tinh, gdkv:s.gdkv, x:s.rolling, y:s.ebitda,
+                dtt: s.dtt_q1||s.dtt_curr, group: normalizeGroup(s.pa7),
+                tb_curr:s.tb_curr, tb_prev:s.tb_prev, m_prev:s.m_prev, m_curr:s.m_curr});
+        });
+    } else if (tabId === 'pa8b') {
+        DATA_PA_B.forEach(s => {
+            items.push({name:s.name, tinh:s.tinh, gdkv:s.gdkv, x:s.sssg, y:s.ebitda,
+                dtt: s.dtt_q1||s.dtt_avg, group: normalizeGroup(s.group),
+                tb_start:s.tb_start, tb_end:s.tb_end, days_start:s.days_start, days_end:s.days_end});
+        });
+    } else if (tabId === 'pa8c') {
+        DATA_PA_C.forEach(s => {
+            items.push({name:s.name, tinh:s.tinh, gdkv:s.gdkv, x:s.sssg, y:s.ebitda,
+                dtt: s.dtt_q1||s.dtt_avg, group: normalizeGroup(s.group),
+                tb_start:s.tb_start, tb_end:s.tb_end, days_start:s.days_start, days_end:s.days_end});
+        });
+    } else if (tabId === 'pa9') {
+        DATA_PA9.forEach(s => {
+            items.push({name:s.name, tinh:s.tinh, gdkv:s.gdkv, x:s.cmgr_pct, y:s.ebitda,
+                dtt: s.dtt_q1||s.dtt_avg, group: normalizeGroup(s.group),
+                r2:s.r2, n_months:s.n_months, tb_end:s.tb_end});
+        });
+    }
+    return items;
+}
+
+function getThresholds(tabId) {
+    if (tabId === 'pa7') return {x: MEDIAN_GROWTH_PA7, y: MEDIAN_EBITDA_PA7};
+    if (tabId === 'pa8b') return {x: MEDIAN_B, y: 0};
+    if (tabId === 'pa8c') return {x: MEDIAN_C, y: 0};
+    if (tabId === 'pa9') return {x: MEDIAN_PA9, y: 0};
+}
+
+function getXLabel(tabId) {
+    if (tabId === 'pa7') return '% Tăng trưởng Rolling LK';
+    if (tabId === 'pa8b') return '% SSSG (Tết-to-Tết 15d)';
+    if (tabId === 'pa8c') return '% SSSG (Mid-to-preTết)';
+    if (tabId === 'pa9') return 'CMGR %/tháng (OLS)';
+}
+
+function bubbleRadius(dtt, scale) {
+    return Math.max(5, Math.sqrt(dtt / 18) * (scale / 100));
+}
+
+function niceRange(min, max, padding) {
+    const range = max - min;
+    const pad = range * padding;
+    return [min - pad, max + pad];
+}
+
+function nsTick(min, max, count) {
+    const range = max - min;
+    const rawStep = range / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const norm = rawStep / mag;
+    let step;
+    if (norm <= 1.5) step = 1 * mag;
+    else if (norm <= 3) step = 2 * mag;
+    else if (norm <= 7) step = 5 * mag;
+    else step = 10 * mag;
+    const start = Math.ceil(min / step) * step;
+    const ticks = [];
+    for (let v = start; v <= max + step * 0.01; v += step) ticks.push(parseFloat(v.toFixed(10)));
+    return ticks;
+}
+
+function svgEl(tag, attrs) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    return el;
+}
+
+function renderChart(tabId) {
+    const svg = document.getElementById('svg-' + tabId);
+    svg.innerHTML = '';
+    const dims = getChartDims(svg);
+    const items = prepareData(tabId);
+    const thresh = getThresholds(tabId);
+    const scale = parseInt(document.getElementById('slider-' + tabId).value) || 100;
+
+    // Compute ranges
+    let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+    items.forEach(d => {
+        if (d.x < xMin) xMin = d.x; if (d.x > xMax) xMax = d.x;
+        if (d.y < yMin) yMin = d.y; if (d.y > yMax) yMax = d.y;
+    });
+    const [x0, x1] = niceRange(xMin, xMax, 0.08);
+    const [y0, y1] = niceRange(yMin, yMax, 0.08);
+
+    const scaleX = v => MARGIN.left + ((v - x0) / (x1 - x0)) * dims.plotW;
+    const scaleY = v => MARGIN.top + ((y1 - v) / (y1 - y0)) * dims.plotH;
+
+    // Grid
+    const xTicks = nsTick(x0, x1, 8);
+    const yTicks = nsTick(y0, y1, 8);
+    const gridG = svgEl('g');
+    xTicks.forEach(v => {
+        const px = scaleX(v);
+        gridG.appendChild(svgEl('line', {x1:px, y1:MARGIN.top, x2:px, y2:MARGIN.top+dims.plotH, class:'grid-line'}));
+        const t = svgEl('text', {x:px, y:MARGIN.top+dims.plotH+16, class:'tick-text', 'text-anchor':'middle'});
+        t.textContent = v % 1 === 0 ? v : v.toFixed(1);
+        gridG.appendChild(t);
+    });
+    yTicks.forEach(v => {
+        const py = scaleY(v);
+        gridG.appendChild(svgEl('line', {x1:MARGIN.left, y1:py, x2:MARGIN.left+dims.plotW, y2:py, class:'grid-line'}));
+        const t = svgEl('text', {x:MARGIN.left-8, y:py+4, class:'tick-text', 'text-anchor':'end'});
+        t.textContent = v % 1 === 0 ? v : v.toFixed(1);
+        gridG.appendChild(t);
+    });
+    svg.appendChild(gridG);
+
+    // Axis labels
+    const xLbl = svgEl('text', {x:MARGIN.left + dims.plotW/2, y: dims.h - 6, class:'axis-label-text', 'text-anchor':'middle'});
+    xLbl.textContent = getXLabel(tabId) + ' (%)';
+    svg.appendChild(xLbl);
+    const yLbl = svgEl('text', {x:14, y:MARGIN.top + dims.plotH/2, class:'axis-label-text', 'text-anchor':'middle', transform:`rotate(-90,14,${MARGIN.top+dims.plotH/2})`});
+    yLbl.textContent = 'EBITDA margin (%)';
+    svg.appendChild(yLbl);
+
+    // Threshold lines
+    const thX = scaleX(thresh.x);
+    const thY = scaleY(thresh.y);
+    svg.appendChild(svgEl('line', {x1:thX, y1:MARGIN.top, x2:thX, y2:MARGIN.top+dims.plotH, class:'threshold-line'}));
+    svg.appendChild(svgEl('line', {x1:MARGIN.left, y1:thY, x2:MARGIN.left+dims.plotW, y2:thY, class:'threshold-line'}));
+
+    // Quadrant labels
+    const qlData = [
+        {text:'PHÁT TRIỂN', x:MARGIN.left+dims.plotW-10, y:MARGIN.top+18, anchor:'end', color:'#4CAF50'},
+        {text:'BỀN VỮNG', x:MARGIN.left+10, y:MARGIN.top+18, anchor:'start', color:'#2196F3'},
+        {text:'ĐỊNH HÌNH', x:MARGIN.left+dims.plotW-10, y:MARGIN.top+dims.plotH-10, anchor:'end', color:'#FF9800'},
+        {text:'NỀN MÓNG', x:MARGIN.left+10, y:MARGIN.top+dims.plotH-10, anchor:'start', color:'#F44336'},
+    ];
+    qlData.forEach(q => {
+        const t = svgEl('text', {x:q.x, y:q.y, class:'quadrant-label', 'text-anchor':q.anchor, fill:q.color});
+        t.textContent = q.text;
+        svg.appendChild(t);
+    });
+
+    // Ghost layer + Bubble layer
+    const ghostG = svgEl('g', {class:'ghost-layer'});
+    const bubbleG = svgEl('g', {class:'bubble-layer'});
+    svg.appendChild(ghostG);
+    svg.appendChild(bubbleG);
+
+    // Sort by size desc so small bubbles are on top
+    const sortedItems = items.slice().sort((a, b) => (b.dtt || 0) - (a.dtt || 0));
+
+    const bubbleData = [];
+    sortedItems.forEach((d, i) => {
+        const cx = scaleX(d.x);
+        const cy = scaleY(d.y);
+        const r = bubbleRadius(d.dtt || 10, scale);
+        const gc = GROUP_COLORS[d.group] || GROUP_COLORS['Khong xep nhom'];
+
+        const g = svgEl('g', {class:'bubble', 'data-idx': i, 'data-group': d.group});
+        const circle = svgEl('circle', {cx, cy, r, fill: gc.fill, stroke: gc.stroke, 'stroke-width': 1.5});
+        g.appendChild(circle);
+        if (r >= 7) {
+            const label = svgEl('text', {x: cx, y: cy - r - 3, class:'bubble-label'});
+            label.textContent = d.name;
+            g.appendChild(label);
+        }
+        bubbleG.appendChild(g);
+
+        bubbleData.push({
+            el: g, circle, d, origCx: cx, origCy: cy, curCx: cx, curCy: cy, r,
+            ghost: null, ghostLabel: null, dragged: false, idx: i
+        });
+    });
+
+    // Store instance
+    chartInstances[tabId] = {svg, items: sortedItems, bubbleData, scaleX, scaleY, dims, thresh, x0, x1, y0, y1, ghostG, bubbleG, scale};
+
+    // Build summary
+    buildSummaryTable(tabId);
+
+    // Setup interactions
+    setupInteractions(tabId);
+}
+
+function setupInteractions(tabId) {
+    const inst = chartInstances[tabId];
+    const svg = inst.svg;
+    const tooltip = document.getElementById('tooltip-' + tabId);
+    let dragTarget = null;
+    let dragOffset = {x: 0, y: 0};
+    let isDragging = false;
+    let clickStart = null;
+
+    inst.bubbleData.forEach(bd => {
+        // Hover tooltip
+        bd.el.addEventListener('mouseenter', (e) => {
+            if (isDragging) return;
+            showTooltip(tabId, bd, e);
+        });
+        bd.el.addEventListener('mouseleave', () => {
+            if (isDragging) return;
+            tooltip.style.display = 'none';
+        });
+
+        // Mousedown for drag or click
+        bd.el.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            clickStart = {x: e.clientX, y: e.clientY, time: Date.now()};
+            dragTarget = bd;
+            const svgRect = svg.getBoundingClientRect();
+            dragOffset.x = e.clientX - bd.curCx - svgRect.left;
+            dragOffset.y = e.clientY - bd.curCy - svgRect.top;
+        });
+    });
+
+    svg.addEventListener('mousemove', (e) => {
+        if (!dragTarget) return;
+        const dx = e.clientX - clickStart.x;
+        const dy = e.clientY - clickStart.y;
+        if (!isDragging && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
+            isDragging = true;
+            svg.classList.add('dragging');
+            dragTarget.el.classList.add('dragging-bubble');
+            tooltip.style.display = 'none';
+
+            // Create ghost at original position if not already
+            if (!dragTarget.ghost) {
+                const gc = GROUP_COLORS[dragTarget.d.group] || GROUP_COLORS['Khong xep nhom'];
+                const ghost = svgEl('circle', {
+                    cx: dragTarget.origCx, cy: dragTarget.origCy, r: dragTarget.r,
+                    fill: 'none', stroke: gc.stroke, 'stroke-width': 1,
+                    class: 'ghost-bubble'
+                });
+                inst.ghostG.appendChild(ghost);
+                dragTarget.ghost = ghost;
+                if (dragTarget.r >= 7) {
+                    const gl = svgEl('text', {
+                        x: dragTarget.origCx, y: dragTarget.origCy - dragTarget.r - 3,
+                        class: 'ghost-label'
+                    });
+                    gl.textContent = dragTarget.d.name;
+                    inst.ghostG.appendChild(gl);
+                    dragTarget.ghostLabel = gl;
+                }
+                dragTarget.dragged = true;
+            }
+        }
+        if (isDragging) {
+            const svgRect = svg.getBoundingClientRect();
+            const nx = e.clientX - svgRect.left - dragOffset.x;
+            const ny = e.clientY - svgRect.top - dragOffset.y;
+            dragTarget.curCx = nx;
+            dragTarget.curCy = ny;
+            dragTarget.circle.setAttribute('cx', nx);
+            dragTarget.circle.setAttribute('cy', ny);
+            // Update label
+            const lbl = dragTarget.el.querySelector('.bubble-label');
+            if (lbl) { lbl.setAttribute('x', nx); lbl.setAttribute('y', ny - dragTarget.r - 3); }
+        }
+    });
+
+    const endDrag = (e) => {
+        if (dragTarget) {
+            if (!isDragging && clickStart) {
+                // It was a click, not a drag
+                const elapsed = Date.now() - clickStart.time;
+                if (elapsed < 300) {
+                    openPlaybook(dragTarget.d);
+                }
+            }
+            dragTarget.el.classList.remove('dragging-bubble');
+            svg.classList.remove('dragging');
+            isDragging = false;
+            dragTarget = null;
+            clickStart = null;
+        }
+    };
+    svg.addEventListener('mouseup', endDrag);
+    svg.addEventListener('mouseleave', endDrag);
+
+    // Touch support
+    inst.bubbleData.forEach(bd => {
+        bd.el.addEventListener('touchstart', (e) => {
+            const touch = e.touches[0];
+            clickStart = {x: touch.clientX, y: touch.clientY, time: Date.now()};
+            dragTarget = bd;
+            const svgRect = svg.getBoundingClientRect();
+            dragOffset.x = touch.clientX - bd.curCx - svgRect.left;
+            dragOffset.y = touch.clientY - bd.curCy - svgRect.top;
+        }, {passive: true});
+    });
+    svg.addEventListener('touchmove', (e) => {
+        if (!dragTarget) return;
+        e.preventDefault();
+        const touch = e.touches[0];
+        const dx = touch.clientX - clickStart.x;
+        const dy = touch.clientY - clickStart.y;
+        if (!isDragging && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+            isDragging = true;
+            dragTarget.el.classList.add('dragging-bubble');
+            tooltip.style.display = 'none';
+            if (!dragTarget.ghost) {
+                const gc = GROUP_COLORS[dragTarget.d.group] || GROUP_COLORS['Khong xep nhom'];
+                const ghost = svgEl('circle', {cx:dragTarget.origCx, cy:dragTarget.origCy, r:dragTarget.r, fill:'none', stroke:gc.stroke, 'stroke-width':1, class:'ghost-bubble'});
+                inst.ghostG.appendChild(ghost);
+                dragTarget.ghost = ghost;
+                dragTarget.dragged = true;
+            }
+        }
+        if (isDragging) {
+            const svgRect = svg.getBoundingClientRect();
+            const nx = touch.clientX - svgRect.left - dragOffset.x;
+            const ny = touch.clientY - svgRect.top - dragOffset.y;
+            dragTarget.curCx = nx; dragTarget.curCy = ny;
+            dragTarget.circle.setAttribute('cx', nx); dragTarget.circle.setAttribute('cy', ny);
+            const lbl = dragTarget.el.querySelector('.bubble-label');
+            if (lbl) { lbl.setAttribute('x', nx); lbl.setAttribute('y', ny - dragTarget.r - 3); }
+        }
+    }, {passive: false});
+    svg.addEventListener('touchend', (e) => {
+        if (dragTarget && !isDragging && clickStart) {
+            openPlaybook(dragTarget.d);
+        }
+        if (dragTarget) dragTarget.el.classList.remove('dragging-bubble');
+        isDragging = false; dragTarget = null; clickStart = null;
+    });
+}
+
+function showTooltip(tabId, bd, e) {
+    const tooltip = document.getElementById('tooltip-' + tabId);
+    const d = bd.d;
+    const gc = GROUP_COLORS[d.group] || GROUP_COLORS['Khong xep nhom'];
+    const groupName = GROUP_VN[d.group] || d.group;
+
+    let html = `<div class="tt-name">${d.name} (${d.tinh})</div>`;
+    html += `<div class="tt-group" style="background:${gc.bg}">${groupName}</div>`;
+    html += `<div style="margin-top:6px">`;
+    html += `<div class="tt-row"><span class="tt-label">GĐKV:</span><span class="tt-val">${d.gdkv}</span></div>`;
+    html += `<div class="tt-row"><span class="tt-label">${getXLabel(tabId)}:</span><span class="tt-val">${d.x != null ? d.x.toFixed(1) + '%' : 'N/A'}</span></div>`;
+    html += `<div class="tt-row"><span class="tt-label">EBITDA margin:</span><span class="tt-val">${d.y.toFixed(1)}%</span></div>`;
+    if (d.dtt) html += `<div class="tt-row"><span class="tt-label">DTT TB/tháng:</span><span class="tt-val">${Math.round(d.dtt).toLocaleString('vi-VN')} triệu</span></div>`;
+    if (d.r2 !== undefined) html += `<div class="tt-row"><span class="tt-label">R²:</span><span class="tt-val">${d.r2.toFixed(3)}</span></div>`;
+    if (d.n_months !== undefined) html += `<div class="tt-row"><span class="tt-label">Số tháng:</span><span class="tt-val">${d.n_months}</span></div>`;
+    html += `</div>`;
+    html += `<div style="margin-top:8px;font-size:11px;color:#aaa;text-align:center">Click để xem Playbook nhóm ${groupName}</div>`;
+
+    tooltip.innerHTML = html;
+    tooltip.style.display = 'block';
+
+    const container = tooltip.parentElement;
+    const cRect = container.getBoundingClientRect();
+    let tx = e.clientX - cRect.left + 16;
+    let ty = e.clientY - cRect.top - 10;
+    if (tx + tooltip.offsetWidth > cRect.width) tx = e.clientX - cRect.left - tooltip.offsetWidth - 16;
+    if (ty + tooltip.offsetHeight > cRect.height) ty = cRect.height - tooltip.offsetHeight - 10;
+    if (ty < 0) ty = 10;
+    tooltip.style.left = tx + 'px';
+    tooltip.style.top = ty + 'px';
+}
+
+// ======================== SLIDER ========================
+function onSlider(tabId, val) {
+    document.getElementById('sliderval-' + tabId).textContent = val + '%';
+    const inst = chartInstances[tabId];
+    if (!inst) return;
+    inst.scale = parseInt(val);
+    inst.bubbleData.forEach(bd => {
+        const newR = bubbleRadius(bd.d.dtt || 10, inst.scale);
+        bd.r = newR;
+        bd.circle.setAttribute('r', newR);
+        const lbl = bd.el.querySelector('.bubble-label');
+        if (lbl) {
+            if (newR >= 7) {
+                lbl.setAttribute('y', bd.curCy - newR - 3);
+                lbl.style.display = '';
+            } else {
+                lbl.style.display = 'none';
+            }
+        }
+        // Update ghost too
+        if (bd.ghost) {
+            bd.ghost.setAttribute('r', newR);
+            if (bd.ghostLabel) bd.ghostLabel.setAttribute('y', bd.origCy - newR - 3);
+        }
+    });
+}
+
+// ======================== PLAYBOOK PANEL ========================
+function openPlaybook(d) {
+    const group = d.group;
+    const pb = PLAYBOOK[group];
+    if (!pb) return;
+    const gc = GROUP_COLORS[group] || GROUP_COLORS['Khong xep nhom'];
+    const groupName = GROUP_VN[group] || group;
+
+    let html = `<div class="pb-header" style="background:linear-gradient(135deg, #f8f9fb, #f0f2f5); border-left: 4px solid ${gc.bg};">`;
+    html += `<div class="pb-header-left">`;
+    html += `<div class="pb-salon-name">${d.name}</div>`;
+    html += `<div class="pb-salon-info">${d.tinh} | GĐKV: ${d.gdkv}</div>`;
+    html += `<div class="pb-group-badge" style="background:${gc.bg}">${groupName} — ${pb.soSalon} salon</div>`;
+    html += `</div>`;
+    html += `<button class="pb-close" onclick="closePlaybook()">&times;</button>`;
+    html += `</div>`;
+
+    html += `<div class="pb-metrics">`;
+    html += `<div class="pb-metric"><div class="pb-metric-val">${d.x != null ? d.x.toFixed(1) + '%' : 'N/A'}</div><div class="pb-metric-label">${getXLabel(activeTab)}</div></div>`;
+    html += `<div class="pb-metric"><div class="pb-metric-val">${d.y.toFixed(1)}%</div><div class="pb-metric-label">EBITDA margin</div></div>`;
+    html += `<div class="pb-metric"><div class="pb-metric-val">${d.dtt ? Math.round(d.dtt).toLocaleString('vi-VN') : '-'}</div><div class="pb-metric-label">DTT TB/tháng (triệu)</div></div>`;
+    html += `</div>`;
+
+    html += `<div class="pb-content">`;
+
+    // Hướng lớn
+    html += `<div class="pb-huong-lon">`;
+    html += `<div class="hl-title">Hướng lớn: ${pb.huongLon}</div>`;
+    html += `<div class="hl-desc">${pb.huongLonDesc}</div>`;
+    html += `</div>`;
+
+    // Bản chất & Tinh thần
+    html += `<div class="pb-section"><h3>Bản chất nhóm</h3><p>${pb.banChat}</p></div>`;
+    html += `<div class="pb-section"><h3>Tinh thần điều hành</h3><p>${pb.tinhThan}</p></div>`;
+
+    // Mục tiêu
+    html += `<div class="pb-section"><h3>Mục tiêu</h3>`;
+    html += `<table class="pb-table"><tr><th>Trục</th><th>Hướng</th><th>Trọng số</th></tr>`;
+    pb.mucTieu.forEach(m => {
+        html += `<tr><td><strong>${m.truc}</strong></td><td>${m.huong}</td><td>${m.ts}</td></tr>`;
+    });
+    html += `</table></div>`;
+
+    // Nên làm
+    html += `<div class="pb-section"><h3>Nên làm</h3><ol>`;
+    pb.nenLam.forEach(n => html += `<li>${n}</li>`);
+    html += `</ol></div>`;
+
+    // Không nên làm
+    html += `<div class="pb-section"><h3>Không nên làm</h3>`;
+    html += `<div class="pb-donts">`;
+    pb.khongNen.forEach(k => {
+        html += `<div style="margin-bottom:8px"><div class="pb-donts-title">${k.dieu}</div><div style="font-size:12px;color:#666">${k.sao}</div></div>`;
+    });
+    html += `</div></div>`;
+
+    // Ma trận tham chiếu
+    html += `<div class="pb-section"><h3>Ma trận tham chiếu nhanh</h3>`;
+    html += `<table class="pb-table">`;
+    const mx = pb.matrix;
+    const rows = [
+        ['Tiếp thị', mx.tiepThi], ['Thương mại', mx.thuongMai], ['Giá', mx.gia],
+        ['Thợ', mx.tho], ['Thưởng SM', mx.thuongSM], ['Thanh tra', mx.thanhTra], ['SM cần', mx.smCan]
+    ];
+    rows.forEach(([k, v]) => html += `<tr><td><strong>${k}</strong></td><td>${v}</td></tr>`);
+    html += `</table></div>`;
+
+    html += `</div>`; // pb-content
+
+    document.getElementById('playbook-panel').innerHTML = html;
+    document.getElementById('playbook-overlay').style.display = 'block';
+    document.getElementById('playbook-panel').classList.add('open');
+}
+
+function closePlaybook() {
+    document.getElementById('playbook-overlay').style.display = 'none';
+    document.getElementById('playbook-panel').classList.remove('open');
+}
+
+// Esc key
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePlaybook(); });
+
+// ======================== SUMMARY TABLE ========================
+function buildSummaryTable(tabId) {
+    const items = prepareData(tabId);
+    const counts = {};
+    GROUP_ORDER.forEach(g => counts[g] = {count:0, sumDtt:0, sumEbitda:0});
+    items.forEach(d => {
+        const g = d.group;
+        if (counts[g]) {
+            counts[g].count++;
+            counts[g].sumDtt += (d.dtt || 0);
+            counts[g].sumEbitda += d.y;
+        }
+    });
+    const classMap = {'Phat trien':'group-pt','Dinh hinh':'group-dh','Ben vung':'group-bv','Nen mong':'group-nm'};
+    let total = 0, totalDtt = 0, totalEbitda = 0;
+    let html = '<table class="summary-table"><tr><th>Nhóm</th><th>Số salon</th><th>DTT TB/tháng (triệu, TB nhóm)</th><th>TB EBITDA %</th></tr>';
+    GROUP_ORDER.forEach(g => {
+        const c = counts[g]; if (c.count === 0) return;
+        total += c.count; totalDtt += c.sumDtt; totalEbitda += c.sumEbitda;
+        html += `<tr class="${classMap[g]}"><td>${GROUP_VN[g]}</td><td>${c.count}</td><td>${Math.round(c.sumDtt/c.count).toLocaleString('vi-VN')}</td><td>${(c.sumEbitda/c.count).toFixed(1)}%</td></tr>`;
+    });
+    if (total > 0) {
+        html += `<tr><td><strong>TỔNG</strong></td><td><strong>${total}</strong></td><td><strong>${Math.round(totalDtt/total).toLocaleString('vi-VN')}</strong></td><td><strong>${(totalEbitda/total).toFixed(1)}%</strong></td></tr>`;
+    }
+    html += '</table>';
+    document.getElementById('summary-' + tabId).innerHTML = html;
+}
+
+// ======================== TAB SWITCHING ========================
+function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    const tabIdx = {'pa7':0, 'pa8b':1, 'pa8c':2, 'pa9':3};
+    document.querySelectorAll('.tab')[tabIdx[tab]].classList.add('active');
+    document.getElementById(tab + '-content').classList.add('active');
+    // Render if not yet
+    if (!chartInstances[tab]) {
+        requestAnimationFrame(() => requestAnimationFrame(() => renderChart(tab)));
+    }
+}
+
+// ======================== INIT ========================
+window.addEventListener('DOMContentLoaded', () => {
+    // Only render if already authenticated (no password gate)
+    if (sessionStorage.getItem('30shine_matrix_auth') === '1') {
+        // unlockPage will handle rendering
+    }
+    // Otherwise wait for password unlock
+});
+
+// Re-render on resize
+let resizeTimer;
+window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+        Object.keys(chartInstances).forEach(tabId => {
+            chartInstances[tabId] = null;
+            renderChart(tabId);
+        });
+    }, 200);
+});
+
+// ======================== PASSWORD GATE ========================
+const PW_HASH = '04d02aae1e9528216b5bbd28de827f8dc985eaec0b590a269012b9cdf60316f6';
+const PW_KEY = '30shine_matrix_auth';
+
+async function sha256(text) {
+    const data = new TextEncoder().encode(text);
+    const hash = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function checkPw() {
+    const input = document.getElementById('pw-input');
+    const error = document.getElementById('pw-error');
+    const hash = await sha256(input.value);
+    if (hash === PW_HASH) {
+        sessionStorage.setItem(PW_KEY, '1');
+        unlockPage();
+    } else {
+        input.classList.add('error');
+        error.textContent = 'Sai mật khẩu. Vui lòng thử lại.';
+        setTimeout(() => input.classList.remove('error'), 400);
+        input.value = '';
+        input.focus();
+    }
+}
+
+function unlockPage() {
+    document.getElementById('pw-gate').classList.add('hidden');
+    document.getElementById('main-content').classList.add('visible');
+    // Render chart after unlock (content now visible)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!chartInstances['pa7']) renderChart('pa7');
+    }));
+}
+
+// Auto-unlock if already authenticated in this session
+if (sessionStorage.getItem(PW_KEY) === '1') {
+    document.addEventListener('DOMContentLoaded', unlockPage);
+}
+</script>
+</div><!-- /main-content -->
+</body>
+</html>
